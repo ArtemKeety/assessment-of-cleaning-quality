@@ -44,7 +44,7 @@ class Report extends React.Component {
         }
 
         return (
-            <div className="user">
+            <div className="report-card">
                 {preview ? (
                     <div className="flat-photos">
                         <div className="flat-photo-item">

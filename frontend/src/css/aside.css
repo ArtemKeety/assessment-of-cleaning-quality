@@ -1,12 +1,12 @@
 .aside {
-    background: linear-gradient(180deg, #2c3e50 0%, #1a2530 100%);
-    color: white;
+    background: linear-gradient(180deg, var(--color-sidebar) 0%, var(--color-sidebar-end) 100%);
+    color: var(--color-sidebar-text);
     height: 100vh;
-    width: 250px;
+    width: var(--aside-width);
     display: flex;
     flex-direction: column;
-    padding: 20px 15px;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+    padding: 24px 16px;
+    box-shadow: 4px 0 24px rgba(15, 23, 42, 0.18);
     position: fixed;
     left: 0;
     top: 0;
@@ -19,13 +19,9 @@
     min-height: 0;
 }
 
-/* Подняли aside-bottom выше - уменьшили padding и добавим margin-bottom */
 .aside-bottom {
     margin-top: auto;
-    padding: 10px 0;
-    /* Уменьшили с 15px 0 */
-    margin-bottom: 20px;
-    /* Добавили margin снизу */
+    padding-top: 16px;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
@@ -33,174 +29,201 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 30px;
-    /* Немного уменьшил */
-    padding-bottom: 15px;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    text-align: center;
 }
 
 .icon-logo {
-    font-size: 50px;
-    color: #00b894;
-    margin-bottom: 10px;
+    font-size: 44px;
+    color: #2dd4bf;
 }
 
 .app-name {
-    font-size: 18px;
-    font-weight: 600;
-    color: #ecf0f1;
-    letter-spacing: 1px;
-    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: #f8fafc;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    max-width: 11em;
 }
 
 .nav-buttons {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    /* Уменьшил gap */
+    gap: 8px;
 }
 
-/* Основные стили кнопок */
-.button {
-    background: rgba(255, 255, 255, 0.1);
-    color: #ecf0f1;
-    font-size: 15px;
-    padding: 10px 15px;
-    border: none;
-    border-radius: 8px;
+.aside .button {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-sidebar-text);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 12px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: var(--radius-md);
     display: flex;
     align-items: center;
     justify-content: flex-start;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: background var(--transition), border-color var(--transition), transform var(--transition);
     width: 100%;
-    backdrop-filter: blur(5px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    min-height: 44px;
+    min-height: 46px;
+    box-shadow: none;
 }
 
-.button:hover {
-    background: rgba(255, 255, 255, 0.2);
-    transform: translateX(5px);
-    border-color: #00b894;
+.aside .button:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(45, 212, 191, 0.45);
+    transform: translateX(3px);
 }
 
-.button:active {
-    transform: translateX(3px) scale(0.98);
+.aside .button.active {
+    background: rgba(13, 148, 136, 0.35);
+    border-color: #2dd4bf;
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(13, 148, 136, 0.25);
 }
 
-.icon {
+.aside .icon {
     margin-right: 10px;
     font-size: 18px;
-    transition: transform 0.3s ease;
     flex-shrink: 0;
+    display: inline-flex;
 }
 
-.button:hover .icon {
-    transform: scale(1.1);
-}
-
-.button-text {
-    font-weight: 500;
-    letter-spacing: 0.5px;
+.aside .button-text {
+    font-weight: 600;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-/* Специальные стили для активной кнопки (если нужно) */
-.button.active {
-    background: #00b894;
-    color: white;
-    box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
+.aside .logout-btn {
+    background: rgba(220, 38, 38, 0.14);
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.25);
 }
 
-/* Стили для кнопки выхода */
-.logout-btn {
-    background: rgba(231, 76, 60, 0.2);
-    color: #e74c3c;
+.aside .logout-btn:hover {
+    background: rgba(220, 38, 38, 0.28);
+    border-color: #f87171;
+    color: #fff;
+    transform: translateX(3px);
 }
 
-.logout-btn:hover {
-    background: rgba(231, 76, 60, 0.3);
-    border-color: #e74c3c;
-}
-
-/* Стили для скроллбара */
 .aside::-webkit-scrollbar {
     width: 4px;
 }
 
 .aside::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 2px;
+    background: transparent;
 }
 
 .aside::-webkit-scrollbar-thumb {
-    background: rgba(0, 184, 148, 0.5);
+    background: rgba(45, 212, 191, 0.45);
     border-radius: 2px;
 }
 
-.aside::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 184, 148, 0.8);
-}
-
-/* Адаптивность */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .aside {
-        width: 200px;
-        padding: 15px 10px;
+        width: var(--aside-width-sm);
+        padding: 18px 12px;
     }
 
     .app-name {
-        font-size: 16px;
-    }
-
-    .button {
-        padding: 8px 12px;
-        font-size: 14px;
-        min-height: 40px;
-    }
-
-    .icon {
-        font-size: 16px;
-        margin-right: 8px;
-    }
-
-    .aside-bottom {
-        padding: 8px 0;
-        margin-bottom: 15px;
+        font-size: 13px;
     }
 }
 
-/* Для очень маленьких экранов */
-@media (max-height: 600px) {
+@media (max-width: 640px) {
     .aside {
-        padding: 10px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        top: auto;
+        bottom: 0;
+        width: 100%;
+        height: auto;
+        flex-direction: row;
+        align-items: center;
+        padding: 10px 12px;
+        gap: 8px;
+        box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.2);
+        z-index: 200;
+    }
+
+    .aside-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        min-width: 0;
     }
 
     .logo-section {
-        margin-bottom: 20px;
-        padding-bottom: 10px;
-    }
-
-    .icon-logo {
-        font-size: 40px;
-        margin-bottom: 5px;
+        display: none;
     }
 
     .nav-buttons {
+        flex-direction: row;
+        flex: 1;
         gap: 8px;
     }
 
-    .button {
-        padding: 8px 12px;
-        font-size: 14px;
-        min-height: 38px;
+    .aside .button {
+        justify-content: center;
+        min-height: 44px;
+        padding: 10px 8px;
+    }
+
+    .aside .button:hover {
+        transform: none;
+    }
+
+    .aside .button-text {
+        font-size: 13px;
     }
 
     .aside-bottom {
-        padding: 6px 0;
-        margin-bottom: 10px;
+        margin-top: 0;
+        padding-top: 0;
+        border-top: none;
+        flex-shrink: 0;
+    }
+
+    .aside .logout-btn .button-text {
+        display: none;
+    }
+
+    .aside .logout-btn .icon {
+        margin-right: 0;
+    }
+}
+
+@media (max-height: 600px) and (min-width: 641px) {
+    .aside {
+        padding: 12px;
+    }
+
+    .logo-section {
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+    }
+
+    .icon-logo {
+        font-size: 36px;
+    }
+
+    .nav-buttons {
+        gap: 6px;
+    }
+
+    .aside .button {
+        min-height: 40px;
+        padding: 8px 12px;
     }
 }

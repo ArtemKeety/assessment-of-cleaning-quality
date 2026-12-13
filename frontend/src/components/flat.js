@@ -35,7 +35,7 @@ class Flat extends React.Component {
         const { showReport } = this.state;
 
         return (
-            <div className="user">
+            <div className="flat-card">
                 {preview ? (
                     <div className="flat-photos">
                         <div className="flat-photo-item">
@@ -50,7 +50,7 @@ class Flat extends React.Component {
                     <div className="flat-no-preview">Нет превью</div>
                 )}
 
-                <h1>{p.name}</h1>
+                <h1 title={p.name}>{p.name}</h1>
 
                 <div className="flat-actions">
                     <Button

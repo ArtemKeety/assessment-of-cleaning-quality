@@ -2,7 +2,9 @@ import React from "react";
 import { BsFillPatchPlusFill } from "react-icons/bs";
 import Button from "../components/button";
 import AddFlat from "../components/addflat";
+import ModalPortal from "../components/ModalPortal";
 import '../css/addflat.css';
+import '../css/flatDetails.css';
 import '../css/loaderFull.css'
 import axios from "axios";
 import Flat from "../components/flat";
@@ -62,7 +64,7 @@ class Flats extends React.Component {
             text: "Вы уверены, что хотите добавить квартиру?",
             icon: 'question',
             showCancelButton: true,
-            confirmButtonColor: '#4cd630ff',
+            confirmButtonColor: '#0d9488',
             cancelButtonColor: '#d33',
             confirmButtonText: 'Да, добавить',
             cancelButtonText: 'Отмена'
@@ -101,24 +103,41 @@ class Flats extends React.Component {
 
     render() {
         return (
-            <main style={{ padding: 20 }}>
-                <Button
-                    icon={<BsFillPatchPlusFill />}
-                    func={this.openModal}
-                    buttonName="Добавить Квартиру"
-                    className="add-flat"
-                />
+            <main className="page">
+                <div className="page-header">
+                    <div className="page-header-text">
+                        <h1 className="page-title">Квартиры</h1>
+                        <p className="page-subtitle">
+                            Эталонные фото и создание отчётов по уборке
+                        </p>
+                    </div>
+                    <div className="page-actions">
+                        <Button
+                            icon={<BsFillPatchPlusFill />}
+                            func={this.openModal}
+                            buttonName="Добавить квартиру"
+                            className="add-flat"
+                        />
+                    </div>
+                </div>
 
                 {this.state.showAddModal && (
-                    <div className="modal-overlay">
-                        <div className="modal-content">
-                            <div className="modal-header">
-                                <h2>Добавить</h2>
-                                <button type="button" onClick={this.closeModal} className="modal-close-btn">×</button>
-                            </div>
+                    <ModalPortal sheetClassName="modal-sheet--form">
+                        <div className="flatdetails-header">
+                            <h2 className="flatdetails-title">Новая квартира</h2>
+                            <button
+                                type="button"
+                                className="flatdetails-close"
+                                onClick={this.closeModal}
+                                aria-label="Закрыть"
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <div className="flatdetails-body">
                             <AddFlat onAdd={this.handleAddFlat} />
                         </div>
-                    </div>
+                    </ModalPortal>
                 )}
 
                 <div className="flats-list">
@@ -132,12 +151,8 @@ class Flats extends React.Component {
                     ))}
 
                     {this.state.flats.length === 0 && (
-                        <div style={{
-                            textAlign: 'center',
-                            padding: '40px',
-                            color: '#666'
-                        }}>
-                            Нет квартир для отображения
+                        <div className="empty-state">
+                            Пока нет квартир. Нажмите «Добавить квартиру», чтобы начать.
                         </div>
                     )}
                 </div>

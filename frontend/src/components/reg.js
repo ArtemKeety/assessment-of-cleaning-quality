@@ -35,7 +35,6 @@ class RegForm extends React.Component {
             reasons.push('хотя бы одна цифра');
         }
 
-        // special characters: common set
         if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?`~]/.test(password)) {
             reasons.push('хотя бы один специальный символ');
         }
@@ -43,7 +42,8 @@ class RegForm extends React.Component {
         return { valid: reasons.length === 0, reasons };
     }
 
-    handlerSubmit = () => {
+    handlerSubmit = (e) => {
+        if (e) e.preventDefault();
         const { func } = this.props;
         const { login, password, confirm } = this.state;
 
@@ -73,11 +73,41 @@ class RegForm extends React.Component {
 
     render() {
         return (
-            <form className="login">
-                <input type="text" placeholder="Введите имя пользователя" onChange={(e) => this.setState({ login: e.target.value })} />
-                <input type="text" placeholder="Введите пароль пользователя" onChange={(e) => this.setState({ password: e.target.value })} />
-                <input type="text" placeholder="Повторите пароль" onChange={(e) => this.setState({ confirm: e.target.value })} />
-                <button type="button" onClick={() => this.handlerSubmit()}>
+            <form className="login" onSubmit={this.handlerSubmit}>
+                <div className="login-field">
+                    <label className="login-label" htmlFor="reg-login">Логин</label>
+                    <input
+                        id="reg-login"
+                        type="text"
+                        autoComplete="username"
+                        placeholder="Введите имя пользователя"
+                        value={this.state.login}
+                        onChange={(e) => this.setState({ login: e.target.value })}
+                    />
+                </div>
+                <div className="login-field">
+                    <label className="login-label" htmlFor="reg-password">Пароль</label>
+                    <input
+                        id="reg-password"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Введите пароль"
+                        value={this.state.password}
+                        onChange={(e) => this.setState({ password: e.target.value })}
+                    />
+                </div>
+                <div className="login-field">
+                    <label className="login-label" htmlFor="reg-confirm">Повтор пароля</label>
+                    <input
+                        id="reg-confirm"
+                        type="password"
+                        autoComplete="new-password"
+                        placeholder="Повторите пароль"
+                        value={this.state.confirm}
+                        onChange={(e) => this.setState({ confirm: e.target.value })}
+                    />
+                </div>
+                <button type="submit" className="login-submit">
                     Зарегистрироваться
                 </button>
             </form>

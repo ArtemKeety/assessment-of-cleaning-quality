@@ -1,11 +1,10 @@
 import React from "react";
 import Aside from "./components/aside";
-import { Routes, Route, useNavigate, useMatch } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate, useMatch } from "react-router-dom";
 import logo from "./image/mr_proper.jpg";
 import "./css/main_img.css";
+import "./css/button.css";
 import axios from "axios";
-import LoginForm from "./components/login_form";
-import RegForm from "./components/reg";
 import Cookies from "js-cookie";
 import "./css/modal.css";
 import "./css/loader.css";
@@ -13,11 +12,12 @@ import Swal from "sweetalert2";
 import Flats from "./pages/Flats";
 import Reports from "./pages/Reports";
 import FlatDetails from "./pages/FlatDetail";
+import Auth from "./pages/Auth";
 import "./css/loaderFull.css";
 
 const BaseUrl = process.env.REACT_APP_BASE_URL;
 
-axios.defaults.timeout = 10000; // 20 секунд
+axios.defaults.timeout = 10000;
 
 const FlatsPage = ({ session }) => {
     const navigate = useNavigate();
@@ -40,9 +40,8 @@ class App extends React.Component {
         this.state = {
             isAuth: false,
             session: token || "",
-            isLoading: true, // локальная загрузка для модалки логина
-            isReg: false,
-            isLoad: false, // глобальная загрузка для запросов
+            isLoading: true,
+            isLoad: false,
             error: "",
         };
 
@@ -61,11 +60,10 @@ class App extends React.Component {
         this.loaderTimeout = setTimeout(() => {
             this.activeRequests = 0;
             this.setState({ isLoad: false });
-        }, 30000); // 30 секунд
+        }, 30000);
     };
 
     setupInterceptors = () => {
-        // ✅ не ставим интерсепторы повторно (иначе activeRequests улетает в космос)
         if (this.interceptorsInstalled) return;
         this.interceptorsInstalled = true;
 
@@ -77,7 +75,6 @@ class App extends React.Component {
                 return config;
             },
             (error) => {
-                // запрос даже не ушёл — уменьшим счётчик
                 this.activeRequests = Math.max(0, this.activeRequests - 1);
                 if (this.activeRequests === 0) this.setState({ isLoad: false });
                 return Promise.reject(error);
@@ -131,50 +128,21 @@ class App extends React.Component {
                 headers: { Authorization: `Bearer ${token}` },
             })
             .then(() => {
-                this.setState({ isAuth: true });
+                this.setState({ isAuth: true, isLoading: false });
             })
             .catch((error) => {
                 console.log(error);
-                this.setState({ isAuth: false, session: "" });
+                this.setState({ isAuth: false, session: "", isLoading: false });
                 Cookies.remove("session");
             });
     }
 
     componentWillUnmount() {
-        // ✅ чистим интерсепторы (на случай hot reload / повторных mount)
         if (this.reqId !== undefined) axios.interceptors.request.eject(this.reqId);
         if (this.resId !== undefined) axios.interceptors.response.eject(this.resId);
 
         if (this.loaderTimeout) clearTimeout(this.loaderTimeout);
     }
-
-    handleLoginClick = (data) => {
-        Swal.fire({
-            text: "Вы уверены, что хотите войти?",
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonColor: "#4cd630ff",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Да, войти",
-            cancelButtonText: "Отмена",
-        }).then((result) => {
-            if (result.isConfirmed) this.loginFunc(data);
-        });
-    };
-
-    handleRegClick = (data) => {
-        Swal.fire({
-            text: "Вы уверены, что хотите зарегистрироваться?",
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonColor: "#4cd630ff",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Да, зарегистрироваться",
-            cancelButtonText: "Отмена",
-        }).then((result) => {
-            if (result.isConfirmed) this.RegFunc(data);
-        });
-    };
 
     handleLogoutClick = (token) => {
         Swal.fire({
@@ -182,7 +150,7 @@ class App extends React.Component {
             text: "Вы уверены, что хотите выйти?",
             icon: "question",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#0d9488",
             cancelButtonColor: "#d33",
             confirmButtonText: "Да, выйти",
             cancelButtonText: "Отмена",
@@ -223,7 +191,9 @@ class App extends React.Component {
             })
             .then((res) => {
                 Cookies.set("session", res.data.session, { expires: 1 });
-                this.setState({ isAuth: true, session: res.data.session });
+                this.setState({ isAuth: true, session: res.data.session }, () => {
+                    this.props.navigate("/");
+                });
             })
             .catch((error) => {
                 this.setState({ isAuth: false });
@@ -243,6 +213,7 @@ class App extends React.Component {
             .then(() => {
                 this.setState({ isAuth: false, session: "" });
                 Cookies.remove("session");
+                this.props.navigate("/login");
             })
             .catch((error) => {
                 Swal.fire({ title: "Ошибка", text: error.response?.data?.message || error.message, icon: "error" });
@@ -250,6 +221,44 @@ class App extends React.Component {
     };
 
     render() {
+        if (this.state.isLoading) {
+            return (
+                <div className="auth-page auth-page--loading">
+                    <div className="blocking-card">
+                        <div className="blocking-spinner" />
+                        <div className="blocking-text">Загрузка…</div>
+                    </div>
+                </div>
+            );
+        }
+
+        if (!this.state.isAuth) {
+            return (
+                <>
+                    {this.state.isLoad && (
+                        <div className="blocking-overlay">
+                            <div className="blocking-card">
+                                <div className="blocking-spinner" />
+                                <div className="blocking-text">Загрузка…</div>
+                            </div>
+                        </div>
+                    )}
+                    <Routes>
+                        <Route
+                            path="/login"
+                            element={
+                                <Auth
+                                    onLogin={this.loginFunc}
+                                    onRegister={this.RegFunc}
+                                />
+                            }
+                        />
+                        <Route path="*" element={<Navigate to="/login" replace />} />
+                    </Routes>
+                </>
+            );
+        }
+
         return (
             <div className="HomePage">
                 <Aside out_func={() => this.handleLogoutClick(this.state.session)} />
@@ -267,48 +276,43 @@ class App extends React.Component {
                         <Route
                             path="/"
                             element={
-                                <div style={{ padding: 20 }}>
-                                    <img src={logo} alt="Mr. Proper" />
+                                <div className="page home-welcome">
+                                    <img src={logo} alt="Assessment of Cleaning Quality" />
+                                    <h1 className="home-welcome-title">Контроль качества уборки</h1>
+                                    <p className="home-welcome-text">
+                                        Сравнивайте фото квартир до и после уборки, создавайте отчёты
+                                        и следите за результатом в одном месте.
+                                    </p>
+                                    <div className="home-welcome-actions">
+                                        <button
+                                            type="button"
+                                            className="button add-flat"
+                                            onClick={() => this.props.navigate("/flats")}
+                                        >
+                                            Перейти к квартирам
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="button btn-secondary"
+                                            onClick={() => this.props.navigate("/reports")}
+                                        >
+                                            Смотреть отчёты
+                                        </button>
+                                    </div>
                                 </div>
                             }
                         />
                         <Route path="/flats/*" element={<FlatsPage session={this.state.session} />} />
                         <Route path="/reports" element={<Reports session={this.state.session} />} />
+                        <Route path="/login" element={<Navigate to="/" replace />} />
+                        <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </div>
-
-                {!this.state.isAuth && (
-                    <div className="modal-overlay">
-                        <div className="modal">
-                            <div className="form-tabs">
-                                <p
-                                    className={`tab ${!this.state.isReg ? "active" : "inactive"}`}
-                                    onClick={() => this.setState({ isReg: false, error: "" })}
-                                >
-                                    Войти
-                                </p>
-                                <p
-                                    className={`tab ${this.state.isReg ? "active" : "inactive"}`}
-                                    onClick={() => this.setState({ isReg: true, error: "" })}
-                                >
-                                    Регистрация
-                                </p>
-                            </div>
-
-                            {this.state.isReg ? (
-                                <RegForm func={(data) => this.handleRegClick(data)} />
-                            ) : (
-                                <LoginForm func={(data) => this.handleLoginClick(data)} />
-                            )}
-                        </div>
-                    </div>
-                )}
             </div>
         );
     }
 }
 
-// HOC to inject useNavigate into class component
 function withNavigate(Component) {
     return function (props) {
         const navigate = useNavigate();

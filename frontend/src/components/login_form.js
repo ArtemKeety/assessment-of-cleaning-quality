@@ -12,7 +12,8 @@ class LoginForm extends React.Component {
         };
     }
 
-    handlerSubmit = () => {
+    handlerSubmit = (e) => {
+        if (e) e.preventDefault();
         const { func } = this.props;
         const { login, password } = this.state;
 
@@ -42,13 +43,31 @@ class LoginForm extends React.Component {
 
 
     render() {
-
-
         return (
-            <form className="login">
-                <input type="text" placeholder="Введите имя пользователя" onChange={(e) => this.setState({ login: e.target.value })} />
-                <input type="password" placeholder="Введите пароль пользователя" onChange={(e) => this.setState({ password: e.target.value })} />
-                <button type="button" onClick={() => this.handlerSubmit()}>
+            <form className="login" onSubmit={this.handlerSubmit}>
+                <div className="login-field">
+                    <label className="login-label" htmlFor="auth-login">Логин</label>
+                    <input
+                        id="auth-login"
+                        type="text"
+                        autoComplete="username"
+                        placeholder="Введите имя пользователя"
+                        value={this.state.login}
+                        onChange={(e) => this.setState({ login: e.target.value })}
+                    />
+                </div>
+                <div className="login-field">
+                    <label className="login-label" htmlFor="auth-password">Пароль</label>
+                    <input
+                        id="auth-password"
+                        type="password"
+                        autoComplete="current-password"
+                        placeholder="Введите пароль"
+                        value={this.state.password}
+                        onChange={(e) => this.setState({ password: e.target.value })}
+                    />
+                </div>
+                <button type="submit" className="login-submit">
                     Войти
                 </button>
             </form>

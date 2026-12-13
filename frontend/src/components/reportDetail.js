@@ -2,6 +2,7 @@ import React from "react";
 import "../css/flatDetails.css";
 import axios from "axios";
 import Swal from "sweetalert2";
+import ModalPortal from "./ModalPortal";
 
 const BaseUrl = process.env.REACT_APP_BASE_URL;
 
@@ -14,7 +15,6 @@ class ReportDetails extends React.Component {
             details: [],
             selectedIndex: 0,
 
-            // прогресс внутри модалки (НЕ блокирует сайт)
             isLoadingReport: false,
             progress: 0,
         };
@@ -29,7 +29,6 @@ class ReportDetails extends React.Component {
         const token = this.props.session;
         if (!token) return;
 
-        // Сначала смотрим прогресс. Когда будет 100 — заберём из БД
         this.watchProgressThenLoadDetails(token);
     }
 
@@ -43,7 +42,6 @@ class ReportDetails extends React.Component {
     }
 
     handleClose = () => {
-        // пользователь может закрыть модалку и гулять по сайту
         if (this.abortController) {
             this.abortController.abort();
             this.abortController = null;
@@ -70,6 +68,12 @@ class ReportDetails extends React.Component {
                 const details = res.data || [];
                 if (!this._isMounted) return;
                 this.setState({ details, selectedIndex: 0 });
+                details.forEach((d) => {
+                    const url = this.buildPhotoUrl(d?.path);
+                    if (!url) return;
+                    const img = new Image();
+                    img.src = url;
+                });
             })
             .catch((error) => {
                 Swal.fire({ text: error.response?.data?.message || error.message, icon: "error" });
@@ -81,10 +85,11 @@ class ReportDetails extends React.Component {
         return `${BaseUrl.replace(/\/$/, "")}/static/report/${String(path).replace(/^\//, "")}`;
     };
 
-    handleThumbnailClick = (index) => {
+    handleThumbnailClick = (e, index) => {
+        e.preventDefault();
+        e.stopPropagation();
         this.setState({ selectedIndex: index });
     };
-
 
     watchProgressThenLoadDetails = async (token) => {
         const reportId = this.state.report_id;
@@ -126,7 +131,6 @@ class ReportDetails extends React.Component {
 
                 buffer += decoder.decode(value, { stream: true });
 
-                // ✅ читаем построчно
                 let nlIndex;
                 while ((nlIndex = buffer.indexOf("\n")) !== -1) {
                     const line = buffer.slice(0, nlIndex).trim();
@@ -134,13 +138,11 @@ class ReportDetails extends React.Component {
 
                     if (!line) continue;
 
-                    // ✅ только end завершает процесс
                     if (line.toLowerCase() === "end") {
                         gotEnd = true;
                         break;
                     }
 
-                    // числа обновляют прогресс; 100 само по себе ещё не конец — ждём end
                     const num = Number(line);
                     if (!Number.isNaN(num)) {
                         const p = Math.max(0, Math.min(100, num));
@@ -150,13 +152,11 @@ class ReportDetails extends React.Component {
 
                 if (gotEnd) break;
 
-                // защита от разрастания буфера
                 if (buffer.length > 2000) buffer = buffer.slice(-2000);
             }
 
             if (!this._isMounted) return;
 
-            // ✅ end получен (или поток завершился) -> закрываем и идём в БД
             this.setState({ isLoadingReport: false });
             await this.fetchReportDetails(token);
         } catch (e) {
@@ -170,7 +170,6 @@ class ReportDetails extends React.Component {
         }
     };
 
-
     render() {
         const { details, selectedIndex, isLoadingReport, progress } = this.state;
 
@@ -179,77 +178,113 @@ class ReportDetails extends React.Component {
         const mainPhotoUrl = mainDetail ? this.buildPhotoUrl(mainDetail.path) : null;
 
         return (
-            <div className="flatdetails-overlay">
-                <div className="flatdetails-modal">
-                    <div className="flatdetails-header">
-                        <h2 className="flatdetails-title">Детали отчёта</h2>
-                        <button type="button" className="flatdetails-close" onClick={this.handleClose}>
-                            ×
-                        </button>
-                    </div>
+            <ModalPortal sheetClassName="modal-sheet--viewer">
+                <div className="flatdetails-header">
+                    <h2 className="flatdetails-title">Детали отчёта</h2>
+                    <button
+                        type="button"
+                        className="flatdetails-close"
+                        onClick={this.handleClose}
+                        aria-label="Закрыть"
+                    >
+                        ×
+                    </button>
+                </div>
 
-                    {/* Индикатор прогресса внутри модалки (не блокирует сайт) */}
-                    {isLoadingReport && (
-                        <div style={{ margin: "0 0 12px 0" }}>
-                            <div style={{ fontSize: 14, marginBottom: 6 }}>Формируем отчёт… {progress}%</div>
-                            <div style={{ height: 8, background: "#eee", borderRadius: 6, overflow: "hidden" }}>
-                                <div style={{ height: "100%", width: `${progress}%`, background: "#4caf50" }} />
+                {isLoadingReport && (
+                    <div className="progress-block">
+                        <div className="progress-label">Формируем отчёт… {progress}%</div>
+                        <div className="progress-track">
+                            <div className="progress-fill" style={{ width: `${progress}%` }} />
+                        </div>
+                        <div className="progress-hint">
+                            Можно закрыть окно и продолжать работу — отчёт догрузится позже.
+                        </div>
+                    </div>
+                )}
+
+                <div
+                    className={
+                        "flatdetails-body" +
+                        (hasDetails || isLoadingReport ? " flatdetails-body--gallery" : "")
+                    }
+                >
+                    {!hasDetails && !isLoadingReport && <p>Нет данных по этому отчёту.</p>}
+
+                    {/* Skeleton while report is generating */}
+                    {!hasDetails && isLoadingReport && (
+                        <>
+                            <div className="flatdetails-thumbnails" aria-hidden="true">
+                                {[0, 1, 2].map((i) => (
+                                    <div key={i} className="flatdetails-thumb flatdetails-thumb--skeleton">
+                                        <div className="skeleton skeleton--thumb" />
+                                    </div>
+                                ))}
                             </div>
-                            <div style={{ fontSize: 12, marginTop: 6, opacity: 0.7 }}>
-                                Можно закрыть окно и продолжать работу — отчёт догрузится позже.
+                            <div className="flatdetails-stage">
+                                <div className="flatdetails-main-photo flatdetails-main-photo--skeleton">
+                                    <div className="skeleton skeleton--photo" />
+                                </div>
+                                <div className="detail-info detail-info--skeleton">
+                                    <div className="skeleton skeleton--line skeleton--line-lg" />
+                                    <div className="skeleton skeleton--line" />
+                                    <div className="skeleton skeleton--line skeleton--line-sm" />
+                                </div>
                             </div>
+                        </>
+                    )}
+
+                    {hasDetails && details.length > 1 && (
+                        <div className="flatdetails-thumbnails" role="tablist" aria-label="Фотографии">
+                            {details.map((detail, index) => {
+                                const thumbUrl = this.buildPhotoUrl(detail.path);
+                                if (!thumbUrl) return null;
+                                const isActive = index === selectedIndex;
+
+                                return (
+                                    <button
+                                        type="button"
+                                        key={detail.id || index}
+                                        role="tab"
+                                        aria-selected={isActive}
+                                        className={
+                                            "flatdetails-thumb" +
+                                            (isActive ? " flatdetails-thumb--active" : "")
+                                        }
+                                        onClick={(e) => this.handleThumbnailClick(e, index)}
+                                    >
+                                        <img
+                                            src={thumbUrl}
+                                            alt={detail.id || `Фото ${index + 1}`}
+                                            className="flatdetails-thumb-img"
+                                            draggable={false}
+                                        />
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
 
-                    <div className="flatdetails-body">
-                        {!hasDetails && !isLoadingReport && <p>Нет данных по этому отчёту.</p>}
-                        {!hasDetails && isLoadingReport && <p>Отчёт ещё готовится…</p>}
-
-                        {hasDetails && (
-                            <>
+                    {hasDetails && (
+                        <div className="flatdetails-stage">
+                            <div className="flatdetails-main-photo">
                                 {mainPhotoUrl && (
-                                    <div className="flatdetails-main-photo">
-                                        <img
-                                            key={mainPhotoUrl}
-                                            src={mainPhotoUrl}
-                                            alt={mainDetail.id || "Основное фото отчёта"}
-                                            className="flatdetails-main-photo-img"
-                                        />
-                                    </div>
+                                    <img
+                                        src={mainPhotoUrl}
+                                        alt={mainDetail.id || "Основное фото отчёта"}
+                                        className="flatdetails-main-photo-img"
+                                        draggable={false}
+                                    />
                                 )}
+                            </div>
 
-                                <div className="reportdetail-info-text" style={{ marginBottom: "12px" }}>
-                                    <strong>Описание:</strong> {mainDetail.info || "—"}
-                                </div>
-
-                                {details.length > 1 && (
-                                    <div className="flatdetails-thumbnails">
-                                        {details.map((detail, index) => {
-                                            const thumbUrl = this.buildPhotoUrl(detail.path);
-                                            if (!thumbUrl) return null;
-                                            const isActive = index === selectedIndex;
-
-                                            return (
-                                                <div
-                                                    key={detail.id || index}
-                                                    className={"flatdetails-thumb" + (isActive ? " flatdetails-thumb--active" : "")}
-                                                    onClick={() => this.handleThumbnailClick(index)}
-                                                >
-                                                    <img
-                                                        src={thumbUrl}
-                                                        alt={detail.id || `Фото ${index + 1}`}
-                                                        className="flatdetails-thumb-img"
-                                                    />
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-                            </>
-                        )}
-                    </div>
+                            <div className="detail-info">
+                                <strong>Описание:</strong> {mainDetail.info || "—"}
+                            </div>
+                        </div>
+                    )}
                 </div>
-            </div>
+            </ModalPortal>
         );
     }
 }

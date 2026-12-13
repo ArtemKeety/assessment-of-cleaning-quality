@@ -1,35 +1,21 @@
-/* Модальное окно для добавления квартиры */
-.modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.5);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-}
-
 .modal-content {
-    background: #fff;
-    padding: 30px;
-    border-radius: 12px;
-    width: 90%;
-    max-width: 550px;
-    max-height: 85vh;
+    background: var(--color-surface);
+    padding: 32px;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 880px;
+    max-height: 92vh;
     overflow-y: auto;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-    animation: slideIn 0.3s ease-out;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.28);
+    animation: modalSlideIn 0.25s ease-out;
+    border: 1px solid rgba(255, 255, 255, 0.5);
 }
 
-@keyframes slideIn {
+@keyframes modalSlideIn {
     from {
         opacity: 0;
-        transform: translateY(-30px) scale(0.95);
+        transform: translateY(-16px) scale(0.98);
     }
-
     to {
         opacity: 1;
         transform: translateY(0) scale(1);
@@ -40,130 +26,110 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 24px;
-    border-bottom: 2px solid #f0f0f0;
-    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 14px;
 }
 
 .modal-header h2 {
     margin: 0;
-    font-size: 26px;
-    color: #1a1a1a;
-    font-weight: 600;
+    font-size: 22px;
+    color: var(--color-text);
+    font-weight: 700;
+    letter-spacing: -0.02em;
 }
 
 .modal-close-btn {
-    background: none;
+    background: var(--color-surface-muted);
     border: none;
-    font-size: 32px;
+    font-size: 22px;
     cursor: pointer;
-    color: #ccc;
+    color: var(--color-text-muted);
     padding: 0;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
-    border-radius: 50%;
+    transition: all var(--transition);
+    border-radius: var(--radius-full);
 }
 
 .modal-close-btn:hover {
-    color: #333;
-    background: #f0f0f0;
+    color: var(--color-text);
+    background: #e2e8f0;
     transform: rotate(90deg);
 }
 
-/* Форма добавления квартиры */
 .add-flat-form {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
 }
 
 .add-flat-form input[type="text"] {
     width: 100%;
-    padding: 14px;
-    border: 2px solid #e0e0e0;
-    border-radius: 8px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
     font-size: 15px;
-    font-family: inherit;
-    transition: all 0.2s ease;
-    box-sizing: border-box;
+    transition: border-color var(--transition), box-shadow var(--transition);
 }
 
 .add-flat-form input[type="text"]:focus {
     outline: none;
-    border-color: #22c55e;
-    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.12);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px var(--color-primary-glow);
 }
 
 .add-flat-form input[type="text"]::placeholder {
-    color: #999;
+    color: #94a3b8;
 }
 
 .add-flat-form input[type="file"] {
     display: none;
 }
 
-.file-upload-label {
-    display: block;
-    width: 100%;
-    cursor: pointer;
-}
-
 .file-upload-btn {
     width: 100% !important;
-    padding: 14px !important;
-    background: linear-gradient(135deg, #10b981, #059669) !important;
-    color: white !important;
+    padding: 12px 14px !important;
+    background: linear-gradient(135deg, #14b8a6, #0d9488) !important;
+    color: #fff !important;
     border: none !important;
-    border-radius: 8px !important;
-    font-size: 15px !important;
-    font-weight: 600 !important;
+    border-radius: var(--radius-md) !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
     cursor: pointer;
-    transition: all 0.3s ease !important;
+    box-shadow: 0 6px 16px var(--color-primary-glow) !important;
 }
 
 .file-upload-btn:hover {
-    background: linear-gradient(135deg, #059669, #047857) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.28) !important;
+    filter: brightness(1.05);
 }
 
-.file-upload-btn:active {
-    transform: translateY(0);
-}
-
-/* Превью фотографий */
 .photos-preview {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 12px;
-    margin: 8px 0;
-    padding: 12px;
-    background: #f9f9f9;
-    border-radius: 8px;
-    border: 2px dashed #e0e0e0;
+    margin: 4px 0;
+    padding: 14px;
+    background: var(--color-surface-muted);
+    border-radius: 14px;
+    border: 1.5px dashed var(--color-border-strong);
 }
 
 .photo-item {
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: 12px;
     background: #fff;
-    border: 1px solid #e0e0e0;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    transition: transform 0.2s ease;
-}
-
-.photo-item:hover {
-    transform: scale(1.05);
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
 }
 
 .photo-item img {
     width: 100%;
-    height: 100px;
+    height: 140px;
     object-fit: cover;
     display: block;
 }
@@ -172,47 +138,38 @@
     position: absolute;
     top: 6px;
     right: 6px;
-    background: rgba(255, 59, 48, 0.85);
+    background: rgba(220, 38, 38, 0.9);
     color: #fff;
     border: none;
-    border-radius: 50%;
-    width: 28px;
-    height: 28px;
+    border-radius: var(--radius-full);
+    width: 26px;
+    height: 26px;
     padding: 0;
     cursor: pointer;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: bold;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s ease;
 }
 
 .photo-remove-btn:hover {
-    background: rgba(255, 59, 48, 1);
-    transform: scale(1.1);
+    background: var(--color-danger);
 }
 
-/* Кнопка отправки */
 .add-flat-form-submit {
-    margin-top: 12px !important;
-    padding: 14px !important;
-    background: linear-gradient(135deg, #22c55e, #16a34a) !important;
-    color: white !important;
-    font-weight: 600 !important;
+    margin-top: 4px !important;
+    padding: 12px 14px !important;
+    background: linear-gradient(135deg, var(--color-primary), var(--color-accent)) !important;
+    color: #fff !important;
+    font-weight: 700 !important;
     border: none !important;
-    border-radius: 8px !important;
-    font-size: 16px !important;
+    border-radius: var(--radius-md) !important;
+    font-size: 15px !important;
     cursor: pointer;
-    transition: all 0.3s ease !important;
+    box-shadow: 0 8px 18px var(--color-primary-glow) !important;
 }
 
 .add-flat-form-submit:hover {
-    background: linear-gradient(135deg, #16a34a, #0f9a3a) !important;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3) !important;
-}
-
-.add-flat-form-submit:active {
-    transform: translateY(0);
+    filter: brightness(1.05);
 }

@@ -2,6 +2,7 @@ import axios from "axios";
 import React from "react";
 import Swal from "sweetalert2";
 import "../css/addReport.css";
+import ModalPortal from "./ModalPortal";
 
 const BaseUrl = process.env.REACT_APP_BASE_URL;
 
@@ -155,103 +156,111 @@ class AddReport extends React.Component {
         const { details, resetCounter, reportPhotos } = this.state;
 
         return (
-            <div className="flatdetails-overlay">
-                <div className="flatdetails-modal">
-                    <div className="flatdetails-header">
-                        <h2 className="flatdetails-title">Отчёт по квартире</h2>
-                        <button type="button" className="flatdetails-close" onClick={onClose}>
-                            ×
-                        </button>
-                    </div>
+            <ModalPortal wide>
+                <div className="flatdetails-header">
+                    <h2 className="flatdetails-title">Отчёт по квартире</h2>
+                    <button
+                        type="button"
+                        className="flatdetails-close"
+                        onClick={onClose}
+                        aria-label="Закрыть"
+                    >
+                        ×
+                    </button>
+                </div>
 
-                    <div className="flatdetails-body report-body">
-                        <div className="report-scroll">
-                            <div className="report-details-list">
-                                {details.length === 0 && (
-                                    <p className="report-details-empty">Фотографий пока нет.</p>
-                                )}
+                <div className="flatdetails-body report-body">
+                    <div className="report-scroll">
+                        <div className="report-details-list">
+                            {details.length === 0 && (
+                                <p className="report-details-empty">Фотографий пока нет.</p>
+                            )}
 
-                                {details.map((detail) => {
-                                    const url = this.buildPhotoUrl(detail.path);
-                                    const uploaded = reportPhotos[detail.id];
+                            {details.map((detail) => {
+                                const url = this.buildPhotoUrl(detail.path);
+                                const uploaded = reportPhotos[detail.id];
 
-                                    return (
-                                        <div key={detail.id} className="report-detail-row report-compare-row">
-                                            {/* Эталон */}
-                                            <div className="report-compare-col">
-                                                <div className="report-photo-frame">
-                                                    {url ? (
-                                                        <img
-                                                            src={url}
-                                                            alt={detail.id || "photo"}
-                                                            className="report-detail-image"
-                                                        />
-                                                    ) : (
-                                                        <div className="report-detail-noimage">Нет фото</div>
-                                                    )}
-                                                </div>
-                                            </div>
-
-                                            {/* Ваше фото */}
-                                            <div className="report-compare-col">
-                                                <div className="report-photo-frame">
-                                                    {uploaded ? (
-                                                        <div className="report-upload-preview-wrap">
-                                                            <img
-                                                                src={uploaded.preview}
-                                                                alt="uploaded"
-                                                                className="report-upload-preview"
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                className="report-upload-remove-x"
-                                                                onClick={() => this.handleFileUpload(detail.id, null)}
-                                                                title="Удалить"
-                                                                aria-label="Удалить"
-                                                            >
-                                                                ×
-                                                            </button>
-                                                        </div>
-                                                    ) : (
-                                                        <label
-                                                            className="report-upload-dropzone"
-                                                            key={`${detail.id}-${resetCounter}`}
-                                                        >
-                                                            <span className="report-upload-text">
-                                                                Нажмите для загрузки
-                                                            </span>
-                                                            <input
-                                                                type="file"
-                                                                accept="image/*"
-                                                                className="report-upload-input-hidden"
-                                                                onChange={(e) => {
-                                                                    const file = e.target.files?.[0];
-                                                                    if (file) this.handleFileUpload(detail.id, file);
-                                                                    e.target.value = "";
-                                                                }}
-                                                            />
-                                                        </label>
-                                                    )}
-                                                </div>
+                                return (
+                                    <div key={detail.id} className="report-detail-row report-compare-row">
+                                        <div className="report-compare-col">
+                                            <div className="report-compare-label">Эталон</div>
+                                            <div className="report-photo-frame">
+                                                {url ? (
+                                                    <img
+                                                        src={url}
+                                                        alt={detail.id || "photo"}
+                                                        className="report-detail-image"
+                                                        draggable={false}
+                                                    />
+                                                ) : (
+                                                    <div className="report-detail-noimage">Нет фото</div>
+                                                )}
                                             </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
 
-                        <div className="report-footer">
-                            <button
-                                type="button"
-                                className="report-submit-btn"
-                                onClick={this.handleAddClick}
-                            >
-                                Создать отчёт
-                            </button>
+                                        <div className="report-compare-col">
+                                            <div className="report-compare-label">После уборки</div>
+                                            <div className="report-photo-frame">
+                                                {uploaded ? (
+                                                    <div className="report-upload-preview-wrap">
+                                                        <img
+                                                            src={uploaded.preview}
+                                                            alt="uploaded"
+                                                            className="report-upload-preview"
+                                                            draggable={false}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            className="report-upload-remove-x"
+                                                            onClick={() => this.handleFileUpload(detail.id, null)}
+                                                            title="Удалить"
+                                                            aria-label="Удалить"
+                                                        >
+                                                            ×
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <label
+                                                        className="report-upload-dropzone"
+                                                        key={`${detail.id}-${resetCounter}`}
+                                                    >
+                                                        <span className="report-upload-text">
+                                                            Нажмите для загрузки фото
+                                                        </span>
+                                                        <span className="report-upload-hint">
+                                                            JPG, PNG — одно фото на позицию
+                                                        </span>
+                                                        <input
+                                                            type="file"
+                                                            accept="image/*"
+                                                            className="report-upload-input-hidden"
+                                                            onChange={(e) => {
+                                                                const file = e.target.files?.[0];
+                                                                if (file) this.handleFileUpload(detail.id, file);
+                                                                e.target.value = "";
+                                                            }}
+                                                        />
+                                                    </label>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
+
+                    <div className="report-footer">
+                        <button
+                            type="button"
+                            className="report-submit-btn"
+                            onClick={this.handleAddClick}
+                        >
+                            Создать отчёт
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </ModalPortal>
         );
     }
 }

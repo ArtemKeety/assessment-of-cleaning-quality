@@ -1,54 +1,45 @@
-/* Стили для модального окна */
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.7);
-    /* Затемнение фона */
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
     display: flex;
     justify-content: center;
     align-items: center;
-    z-index: 1000;
-    /* Высокий z-index для перекрытия других элементов */
+    z-index: 4000;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+    pointer-events: auto;
 }
 
 .modal {
-    background: white;
-    padding: 30px;
-    border-radius: 10px;
-    box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
-    max-width: 400px;
-    width: 90%;
+    background: var(--color-surface);
+    padding: 28px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    max-width: 420px;
+    width: 100%;
     z-index: 1001;
     position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
-/* Чтобы основной контент не был кликабельным при открытой модалке */
-.HomePage {
-    position: relative;
-}
-
-.HomePage.modal-open {
+.HomePage.modal-open,
+body.modal-open .HomePage {
     overflow: hidden;
-    /* Блокировка скролла */
     height: 100vh;
 }
 
 .modal-overlay .error {
-    color: red;
-    margin-bottom: 15px;
+    color: var(--color-danger);
+    margin-bottom: 12px;
     text-align: center;
+    font-size: 14px;
 }
 
-
-/* Стили для вкладок формы */
 .form-tabs {
     display: flex;
-    border-bottom: 1px solid #e0e0e0;
+    border-bottom: 1px solid var(--color-border);
     margin-bottom: 20px;
-    cursor: pointer;
 }
 
 .form-tabs p {
@@ -56,36 +47,25 @@
     text-align: center;
     padding: 12px 0;
     margin: 0;
-    font-size: 16px;
-    font-weight: 600;
-    color: #666;
-    transition: all 0.3s ease;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    transition: color var(--transition), border-color var(--transition), background var(--transition);
     border-bottom: 2px solid transparent;
-    position: relative;
+    cursor: pointer;
 }
 
 .form-tabs .tab.active {
-    color: #2196F3;
-    border-bottom: 2px solid #2196F3;
-    opacity: 1;
+    color: var(--color-primary-dark);
+    border-bottom-color: var(--color-primary);
 }
 
 .form-tabs .tab.inactive {
-    color: #999;
-    opacity: 0.7;
+    color: var(--color-text-muted);
+    opacity: 0.85;
 }
 
 .form-tabs .tab:hover {
-    background-color: #f5f5f5;
-    border-radius: 4px 4px 0 0;
-}
-
-/* Анимация при переключении */
-.form-tabs .tab {
-    transition: color 0.3s, border-color 0.3s, opacity 0.3s;
-}
-
-/* Эффект при нажатии */
-.form-tabs .tab:active {
-    transform: scale(0.98);
+    background: var(--color-surface-muted);
+    border-radius: 8px 8px 0 0;
 }

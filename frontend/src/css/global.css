@@ -1,0 +1,288 @@
+/* ===== Design tokens ===== */
+:root {
+    --color-bg: #eef2f6;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f7faf9;
+    --color-border: #e2e8f0;
+    --color-border-strong: #cbd5e1;
+    --color-text: #0f172a;
+    --color-text-secondary: #475569;
+    --color-text-muted: #64748b;
+    --color-primary: #0d9488;
+    --color-primary-dark: #0f766e;
+    --color-primary-soft: #ccfbf1;
+    --color-primary-glow: rgba(13, 148, 136, 0.18);
+    --color-accent: #16a34a;
+    --color-accent-dark: #15803d;
+    --color-danger: #dc2626;
+    --color-danger-soft: rgba(220, 38, 38, 0.12);
+    --color-sidebar: #1e293b;
+    --color-sidebar-end: #0f172a;
+    --color-sidebar-text: #e2e8f0;
+    --color-overlay: rgba(15, 23, 42, 0.55);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-full: 999px;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.14);
+
+    --aside-width: 260px;
+    --aside-width-sm: 220px;
+    --space-page: 28px;
+    --font: "Manrope", "Segoe UI", "Helvetica Neue", sans-serif;
+    --transition: 180ms ease;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text);
+    background: var(--color-bg);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+    margin: 0;
+}
+
+img {
+    max-width: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+    font: inherit;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* ===== App shell ===== */
+.HomePage {
+    display: block;
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse 80% 50% at 100% -10%, rgba(13, 148, 136, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 0% 100%, rgba(22, 163, 74, 0.06), transparent),
+        var(--color-bg);
+}
+
+.content-area {
+    margin-left: var(--aside-width);
+    width: calc(100% - var(--aside-width));
+    min-height: 100vh;
+    padding: var(--space-page);
+    box-sizing: border-box;
+}
+
+/* ===== Page chrome ===== */
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 1280px;
+}
+
+.page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.page-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.page-title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+}
+
+.page-subtitle {
+    font-size: 14px;
+    color: var(--color-text-muted);
+}
+
+.page-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 48px 24px;
+    background: var(--color-surface);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    color: var(--color-text-muted);
+    font-size: 15px;
+}
+
+.auth-page--loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: var(--color-bg);
+}
+
+.home-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    max-width: 560px;
+    padding: 8px 0;
+}
+
+.home-welcome img {
+    max-width: 220px;
+    height: auto;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+}
+
+.home-welcome-title {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--color-text);
+}
+
+.home-welcome-text {
+    font-size: 16px;
+    color: var(--color-text-secondary);
+    max-width: 42ch;
+}
+
+.home-welcome-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+}
+
+/* Progress (report details) */
+.progress-block {
+    margin: 0 0 16px;
+    padding: 14px 16px;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.progress-label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: var(--color-text);
+}
+
+.progress-track {
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: var(--radius-full);
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    border-radius: var(--radius-full);
+    transition: width 0.25s ease;
+}
+
+.progress-hint {
+    font-size: 12px;
+    margin-top: 8px;
+    color: var(--color-text-muted);
+}
+
+.report-compare-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+    margin-bottom: 8px;
+}
+
+.detail-info {
+    margin: 14px 0 4px;
+    padding: 12px 14px;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    line-height: 1.55;
+}
+
+.detail-info strong {
+    color: var(--color-text);
+}
+
+/* SweetAlert above portaled modals (z-index 4000) */
+.swal2-container {
+    z-index: 10000 !important;
+}
+
+@media (max-width: 900px) {
+    :root {
+        --aside-width: var(--aside-width-sm);
+        --space-page: 20px;
+    }
+
+    .page-title {
+        font-size: 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .content-area {
+        margin-left: 0;
+        width: 100%;
+        padding: 16px;
+        padding-bottom: 88px;
+    }
+
+    .page-title {
+        font-size: 22px;
+    }
+}

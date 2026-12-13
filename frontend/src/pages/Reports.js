@@ -72,11 +72,19 @@ class Reports extends React.Component {
 
         return (
             <div className="reports-page">
-                {/* 🔎 Фильтры */}
+                <div className="page-header">
+                    <div className="page-header-text">
+                        <h1 className="page-title">Отчёты</h1>
+                        <p className="page-subtitle">
+                            Результаты проверки качества уборки
+                        </p>
+                    </div>
+                </div>
+
                 <div className="reports-filters-bar">
                     <div className="reports-filters-grid">
                         <div className="reports-filter-item">
-                            <label className="reports-filter-label">С:</label>
+                            <label className="reports-filter-label">С</label>
                             <input
                                 className="reports-filter-input"
                                 type="date"
@@ -86,7 +94,7 @@ class Reports extends React.Component {
                         </div>
 
                         <div className="reports-filter-item">
-                            <label className="reports-filter-label">По:</label>
+                            <label className="reports-filter-label">По</label>
                             <input
                                 className="reports-filter-input"
                                 type="date"
@@ -102,16 +110,15 @@ class Reports extends React.Component {
                         onClick={() => this.setState({ dateFrom: "", dateTo: "" })}
                         disabled={!dateFrom && !dateTo}
                     >
-                        Сбросить
+                        Сбросить фильтр
                     </button>
                 </div>
 
-                {/* 📄 Список отчётов */}
-                <div className="users">
+                <div className="reports-list">
                     {filtered.length === 0 && (
-                        <p style={{ padding: "16px" }}>
+                        <div className="empty-state">
                             Отчётов за выбранный период нет.
-                        </p>
+                        </div>
                     )}
 
                     {filtered.map((report) => (

@@ -1,85 +1,23 @@
-/* ===========================
-   СЕТКА КАРТОЧЕК ОТЧЁТОВ
-=========================== */
-
-.users {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    padding: 16px;
-    box-sizing: border-box;
-}
-
-@media (max-width: 1024px) {
-    .users {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 640px) {
-    .users {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ===========================
-   КАРТОЧКА ОТЧЁТА
-=========================== */
-
-.user {
-    background: #f4fff4;
-    border: 1px solid #35b44a;
-    border-radius: 8px;
-    padding: 12px 12px 14px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    box-sizing: border-box;
-}
-
-.user .custom-image {
-    width: 100%;
-    height: 180px;
-    object-fit: cover;
-    border-radius: 6px;
-}
-
-.user .flat-actions {
-    margin-top: auto;
-    display: flex;
-    gap: 8px;
-}
-
-/* ===========================
-   ФИЛЬТРЫ ОТЧЁТОВ (центр + зелёная кнопка)
-=========================== */
-
 .reports-page {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 20px;
+    max-width: 1280px;
 }
 
-/* панель фильтров по центру */
 .reports-filters-bar {
-    background: #fff;
-    border: 1px solid #eee;
-    border-radius: 12px;
-    padding: 12px 16px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 16px 18px;
     display: flex;
     flex-direction: column;
     gap: 12px;
-
-    max-width: 640px;
     width: 100%;
-    box-sizing: border-box;
-
-    margin: 0 auto;
-    /* ✅ центрирование */
+    max-width: 640px;
+    box-shadow: var(--shadow-sm);
 }
 
-/* сетка дат */
 .reports-filters-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -90,57 +28,112 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    padding: 2px;
-    box-sizing: border-box;
 }
 
 .reports-filter-label {
     font-size: 12px;
-    color: #666;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
 }
 
 .reports-filter-input {
     width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
-
-    height: 36px;
-    padding: 0 10px;
-    border: 1px solid #ddd;
-    border-radius: 10px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
     background: #fff;
+    color: var(--color-text);
+    transition: border-color var(--transition), box-shadow var(--transition);
 }
 
 .reports-filter-input:focus {
     outline: none;
-    border-color: #4cd630ff;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 4px var(--color-primary-glow);
 }
 
-/* ✅ кнопка "Сбросить" — просто зелёная, не "продающая" */
 .reports-filter-reset {
-    height: 36px;
-    border: 1px solid #35b44a;
-    border-radius: 10px;
-    background: #eaffea;
-    /* мягкий зелёный */
-    color: #1f7a2f;
+    height: 40px;
+    border: 1.5px solid #99f6e4;
+    border-radius: var(--radius-md);
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
+    font-weight: 700;
     cursor: pointer;
-    align-self: stretch;
+    transition: background var(--transition), border-color var(--transition);
 }
 
-.reports-filter-reset:hover {
-    background: #dbffdb;
-    border-color: #2f9f42;
+.reports-filter-reset:hover:not(:disabled) {
+    background: #99f6e4;
+    border-color: var(--color-primary);
 }
 
 .reports-filter-reset:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
 }
 
-/* мобильная версия фильтров */
-@media (max-width: 480px) {
+.reports-list,
+.users {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+@media (max-width: 1100px) {
+    .reports-list,
+    .users {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .reports-list,
+    .users {
+        grid-template-columns: 1fr;
+    }
+
     .reports-filters-grid {
         grid-template-columns: 1fr;
     }
+}
+
+.report-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: box-shadow var(--transition), transform var(--transition), border-color var(--transition);
+    min-width: 0;
+}
+
+.report-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: #b6e2da;
+    transform: translateY(-2px);
+}
+
+.report-card .flat-photo-item {
+    height: 190px;
+}
+
+.report-info {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.report-info p {
+    margin: 0;
+}
+
+.report-info strong {
+    color: var(--color-text);
+    font-weight: 700;
 }
