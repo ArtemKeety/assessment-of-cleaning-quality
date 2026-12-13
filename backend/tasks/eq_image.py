@@ -4,21 +4,15 @@ from collections.abc import Sequence
 from PIL import Image, ImageDraw, ImageFont
 
 from configuration import REPORT_FILE_PATH
-from customlogger import LOGGER
 from .ai_types import DirtBox
 
 
 def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str:
-    """Draw AI dirt boxes on the dirty photo and save under static/report."""
+    """Рисует боксы грязи на фото и сохраняет в static/report."""
     base_name = os.path.basename(dirty_path)
     out_path = os.path.join(REPORT_FILE_PATH, base_name)
 
-    try:
-        image = Image.open(dirty_path).convert("RGB")
-    except OSError as exc:
-        LOGGER.error("Failed to open dirty photo %s: %s", dirty_path, exc)
-        raise
-
+    image = Image.open(dirty_path).convert("RGB")
     draw = ImageDraw.Draw(image)
     width, height = image.size
     line_width = max(2, min(width, height) // 250)
@@ -41,11 +35,8 @@ def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str:
 
         draw.rectangle((x1, y1, x2, y2), outline=(36, 255, 12), width=line_width)
         if box.label and font is not None:
-            label = box.label[:40]
-            text_y = max(0, y1 - 12)
-            draw.text((x1 + 2, text_y), label, fill=(36, 255, 12), font=font)
+            draw.text((x1 + 2, max(0, y1 - 12)), box.label[:40], fill=(36, 255, 12), font=font)
 
     os.makedirs(REPORT_FILE_PATH, exist_ok=True)
     image.save(out_path)
     return base_name
-

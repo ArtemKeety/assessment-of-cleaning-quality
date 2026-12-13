@@ -4,7 +4,6 @@ from openai import APIConnectionError, APIError
 
 from celery_app import celery_app
 from configuration import FLAT_FILE_PATH, RAW_REPORT_FILE_PATH
-from customlogger import LOGGER
 from database.sync_psql import SyncPsql
 from .ai_pipeline import assess_cleaning
 from .eq_image import draw_dirt_boxes
@@ -14,22 +13,13 @@ from .eq_image import draw_dirt_boxes
     bind=True,
     max_retries=3,
     default_retry_delay=180,
-    # Result must be stored: SSE progress watches AsyncResult for SUCCESS.
     ignore_result=False,
     soft_time_limit=600,
     time_limit=720,
     autoretry_for=(APIError, APIConnectionError, ConnectionError, OSError, RuntimeError),
 )
 def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
-    LOGGER.info("celery is starting report_id=%s photos=%s", report_id, len(photos))
-
-    self.update_state(
-        state="PROGRESS",
-        meta={
-            "step": 0,
-            "count": len(photos),
-        },
-    )
+    self.update_state(state="PROGRESS", meta={"step": 0, "count": len(photos)})
 
     with SyncPsql()() as conn:
         conn.execute(
@@ -69,10 +59,5 @@ def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
 
         self.update_state(
             state="PROGRESS",
-            meta={
-                "step": idx + 1,
-                "count": len(photos),
-            },
+            meta={"step": idx + 1, "count": len(photos)},
         )
-
-    LOGGER.info("celery is done report_id=%s", report_id)

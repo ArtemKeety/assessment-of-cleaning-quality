@@ -16,7 +16,6 @@ from configuration import (
     AI_TEMPERATURE,
     AI_TOP_P,
 )
-from customlogger import LOGGER
 from utils import encoding_file
 
 client = OpenAI(
@@ -43,16 +42,9 @@ PROMPT = """
 - все поля обязательны; без рассуждений
 """
 
-# Qwen3/vLLM/LiteLLM: thinking гасится через chat_template_kwargs.
-# Корневой enable_thinking оставляем для прокси, которые ждут именно его.
-_EXTRA_BODY: dict[str, Any] = {
-    "enable_thinking": False,
-    "chat_template_kwargs": {"enable_thinking": False},
-}
-
 
 def ask_model(clear: str, dirty: str) -> str:
-    """Отправляет эталон и грязное фото в VLM, возвращает сырой текст ответа."""
+    """Отправляет эталон и грязное фото в VLM, возвращает JSON-текст."""
     completion = client.chat.completions.create(
         model=AI_MODEL,
         messages=[
@@ -70,74 +62,32 @@ def ask_model(clear: str, dirty: str) -> str:
         max_tokens=AI_MAX_TOKENS,
         temperature=AI_TEMPERATURE,
         top_p=AI_TOP_P,
-        extra_body=_EXTRA_BODY,
+        extra_body={
+            "enable_thinking": False,
+            "chat_template_kwargs": {"enable_thinking": False},
+        },
     )
 
-    if completion.usage is not None:
-        LOGGER.info(
-            "Tokens: prompt=%s completion=%s",
-            completion.usage.prompt_tokens,
-            completion.usage.completion_tokens,
-        )
-
     if not completion.choices:
-        raise RuntimeError("Empty model response: no choices")
+        raise RuntimeError("Empty model response")
 
-    choice = completion.choices[0]
-    message = choice.message
-    content = _message_text(message)
+    content = _message_text(completion.choices[0].message)
     if not content:
-        dump = message.model_dump() if hasattr(message, "model_dump") else repr(message)
-        LOGGER.error(
-            "Empty/non-JSON model response: finish_reason=%s message=%s",
-            getattr(choice, "finish_reason", None),
-            dump,
-        )
         raise RuntimeError("Empty model response")
     return content
 
 
 def _message_text(message: Any) -> str:
-    """
-    Берёт ответ модели.
-
-    content — основной путь.
-    reasoning_content — только если там есть JSON-объект (иначе это thinking-проза).
-    """
-    content = getattr(message, "content", None)
-    if isinstance(content, str):
-        extracted = _extract_json_blob(content)
-        if extracted:
-            return extracted
-
-    reasoning = getattr(message, "reasoning_content", None)
-    if isinstance(reasoning, str):
-        extracted = _extract_json_blob(reasoning)
-        if extracted:
-            LOGGER.warning("Extracted JSON from reasoning_content (content was empty/non-JSON)")
-            return extracted
-        if reasoning.strip():
-            LOGGER.warning(
-                "reasoning_content present but no JSON (thinking leak), len=%s",
-                len(reasoning),
-            )
-
+    """JSON из content, иначе из reasoning_content."""
+    for raw in (getattr(message, "content", None), getattr(message, "reasoning_content", None)):
+        if isinstance(raw, str):
+            match = re.search(r"\{[\s\S]*\}", raw)
+            if match:
+                return match.group(0)
     return ""
 
 
-def _extract_json_blob(text: str) -> str:
-    """Возвращает подстроку с JSON-объектом или пустую строку."""
-    text = text.strip()
-    if not text:
-        return ""
-    if text.startswith("{") and text.endswith("}"):
-        return text
-    match = re.search(r"\{[\s\S]*\}", text)
-    return match.group(0) if match else ""
-
-
 def _image_part(path: str) -> dict[str, Any]:
-    """Собирает блок image_url для messages content."""
     return {
         "type": "image_url",
         "image_url": {
@@ -148,7 +98,6 @@ def _image_part(path: str) -> dict[str, Any]:
 
 
 def _mime(path: str) -> str:
-    """MIME-тип файла по расширению."""
     match os.path.basename(path).split(".")[-1].lower():
         case "jpg" | "jpeg":
             return "image/jpeg"
