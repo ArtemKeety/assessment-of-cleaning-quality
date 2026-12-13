@@ -1,67 +1,72 @@
-# Assessment of Cleaning Quality — Backend Service
+# Assessment of Cleaning Quality
 
-Backend-сервис для обработки и оценки качества уборки.  
-Проект демонстрирует продакшн-подход к построению backend-приложений с использованием асинхронных задач, слоистой архитектуры и контейнеризации.
-
----
-
-## ⚙️ Tech stack
-
-- Python 3.12+
-- FastAPI
-- PostgreSQL
-- Redis
-- Celery
-- Alembic
-- Docker / Docker Compose
-- Pydantic
-- uv
-
----
-
-## Setup
-
-```powershell
-uv sync
-.\.venv\Scripts\activate
-```
-
-Dev deps (pytest/httpx) уже в группе `dev` и ставятся через `uv sync`.
-
----
-
-## 📁 Project structure
+Монорепозиторий: backend (FastAPI) + frontend (React) + PostgreSQL + Redis + Celery.
 
 ```text
-assessment-of-cleaning-quality/
-├── alembic/
-│   └── versions/
-├── configuration/
-│   ├── base.py
-│   ├── celery.py
-│   ├── db.py
-│   └── files.py
-├── customlogger/
-├── database/
-│   ├── async_psql.py
-│   ├── async_redis.py
-│   └── sync_psql.py
-├── internal/
-│   ├── middleware/
-│   ├── models/
-│   ├── repository/
-│   ├── router/
-│   ├── service/
-│   └── shemas/
-├── locales/
-├── static/
-├── tasks/
-├── test/
-├── utils/
-├── main.py
-├── celery_app.py
-├── docker-compose.yaml
-├── Dockerfile
-├── Dockerfile.celery
-├── pyproject.toml
-└── uv.lock
+.
+├── backend/                 # FastAPI, Celery, Alembic
+├── frontend/                # React (Create React App)
+├── docker-compose.yaml      # весь стек одной командой
+├── .env.example
+└── README.md
+```
+
+## Quick start (Docker)
+
+```powershell
+copy .env.example .env
+# заполните секреты в .env
+docker compose up --build
+```
+
+После старта:
+
+- Frontend: http://localhost:3000
+- Backend API: http://localhost:8000
+- Swagger (если включён): см. backend docs route
+- PostgreSQL: `localhost:5432`
+- Redis: `localhost:6379`
+
+Остановка:
+
+```powershell
+docker compose down
+```
+
+## Local development
+
+### Backend
+
+```powershell
+cd backend
+uv sync
+# положите .env в корень репозитория или в backend/
+uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Миграции:
+
+```powershell
+cd backend
+uv run alembic upgrade head
+```
+
+### Frontend
+
+```powershell
+cd frontend
+npm install
+npm start
+```
+
+`REACT_APP_BASE_URL` по умолчанию `http://localhost:8000` (файл `frontend/.env` или переменная окружения).
+
+## Services in compose
+
+| Service         | Role                          |
+|-----------------|-------------------------------|
+| `backend`       | FastAPI / Uvicorn             |
+| `celery-worker` | фоновые AI/image задачи       |
+| `frontend`      | nginx + собранный React       |
+| `db`            | PostgreSQL 15                 |
+| `redis`         | broker/result backend Celery  |

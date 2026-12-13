@@ -1,0 +1,206 @@
+.aside {
+    background: linear-gradient(180deg, #2c3e50 0%, #1a2530 100%);
+    color: white;
+    height: 100vh;
+    width: 250px;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 15px;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.2);
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 100;
+    overflow-y: auto;
+}
+
+.aside-top {
+    flex: 1;
+    min-height: 0;
+}
+
+/* Подняли aside-bottom выше - уменьшили padding и добавим margin-bottom */
+.aside-bottom {
+    margin-top: auto;
+    padding: 10px 0;
+    /* Уменьшили с 15px 0 */
+    margin-bottom: 20px;
+    /* Добавили margin снизу */
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.logo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 30px;
+    /* Немного уменьшил */
+    padding-bottom: 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.icon-logo {
+    font-size: 50px;
+    color: #00b894;
+    margin-bottom: 10px;
+}
+
+.app-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #ecf0f1;
+    letter-spacing: 1px;
+    text-align: center;
+}
+
+.nav-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    /* Уменьшил gap */
+}
+
+/* Основные стили кнопок */
+.button {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ecf0f1;
+    font-size: 15px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: 100%;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    min-height: 44px;
+}
+
+.button:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateX(5px);
+    border-color: #00b894;
+}
+
+.button:active {
+    transform: translateX(3px) scale(0.98);
+}
+
+.icon {
+    margin-right: 10px;
+    font-size: 18px;
+    transition: transform 0.3s ease;
+    flex-shrink: 0;
+}
+
+.button:hover .icon {
+    transform: scale(1.1);
+}
+
+.button-text {
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Специальные стили для активной кнопки (если нужно) */
+.button.active {
+    background: #00b894;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0, 184, 148, 0.3);
+}
+
+/* Стили для кнопки выхода */
+.logout-btn {
+    background: rgba(231, 76, 60, 0.2);
+    color: #e74c3c;
+}
+
+.logout-btn:hover {
+    background: rgba(231, 76, 60, 0.3);
+    border-color: #e74c3c;
+}
+
+/* Стили для скроллбара */
+.aside::-webkit-scrollbar {
+    width: 4px;
+}
+
+.aside::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+}
+
+.aside::-webkit-scrollbar-thumb {
+    background: rgba(0, 184, 148, 0.5);
+    border-radius: 2px;
+}
+
+.aside::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 184, 148, 0.8);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .aside {
+        width: 200px;
+        padding: 15px 10px;
+    }
+
+    .app-name {
+        font-size: 16px;
+    }
+
+    .button {
+        padding: 8px 12px;
+        font-size: 14px;
+        min-height: 40px;
+    }
+
+    .icon {
+        font-size: 16px;
+        margin-right: 8px;
+    }
+
+    .aside-bottom {
+        padding: 8px 0;
+        margin-bottom: 15px;
+    }
+}
+
+/* Для очень маленьких экранов */
+@media (max-height: 600px) {
+    .aside {
+        padding: 10px;
+    }
+
+    .logo-section {
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+    }
+
+    .icon-logo {
+        font-size: 40px;
+        margin-bottom: 5px;
+    }
+
+    .nav-buttons {
+        gap: 8px;
+    }
+
+    .button {
+        padding: 8px 12px;
+        font-size: 14px;
+        min-height: 38px;
+    }
+
+    .aside-bottom {
+        padding: 6px 0;
+        margin-bottom: 10px;
+    }
+}

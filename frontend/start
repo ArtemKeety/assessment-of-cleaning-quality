@@ -1,0 +1,7 @@
+npm install  
+npm run build
+npx serve -s build
+
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+npm run start

@@ -1,6 +1,8 @@
 services:
-  app:
-    build: .
+  backend:
+    build:
+      context: ./backend
+    container_name: sii-backend
     command: >
       uvicorn main:app
       --host ${APP_HOST}
@@ -9,7 +11,7 @@ services:
     ports:
       - "${APP_PORT}:${APP_PORT}"
     volumes:
-      - ./static:/app/static
+      - ./backend/static:/app/static
     env_file:
       - .env
     environment:
@@ -17,27 +19,35 @@ services:
       REDIS_HOST: redis
       PSQL_URL: postgresql://${PSQL_USER}:${PSQL_PASS}@db/${PSQL_BD_NAME}
     depends_on:
-      - redis
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - app-network
 
   celery-worker:
-    build: .
+    build:
+      context: ./backend
+    container_name: sii-celery
     restart: always
-    command: [
-      "celery", "-A", "celery_app", "worker",
-      "--loglevel=info",
-      "--pool=${CELERY_POOL}",
-      "--concurrency=${CELERY_CONCURRENCY}",
-      "--prefetch-multiplier=${CELERY_PREFETCH_MULTIPLIER}",
-      "--queues=celery",
-      "--hostname=worker@%h",
-      "--without-mingle",
-      "--without-gossip"
-    ]
+    command:
+      [
+        "celery",
+        "-A",
+        "celery_app",
+        "worker",
+        "--loglevel=info",
+        "--pool=${CELERY_POOL}",
+        "--concurrency=${CELERY_CONCURRENCY}",
+        "--prefetch-multiplier=${CELERY_PREFETCH_MULTIPLIER}",
+        "--queues=celery",
+        "--hostname=worker@%h",
+        "--without-mingle",
+        "--without-gossip",
+      ]
     volumes:
-      - ./static:/app/static
+      - ./backend/static:/app/static
     env_file:
       - .env
     environment:
@@ -45,13 +55,29 @@ services:
       REDIS_HOST: redis
       PSQL_URL: postgresql://${PSQL_USER}:${PSQL_PASS}@db/${PSQL_BD_NAME}
     depends_on:
-      - redis
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        REACT_APP_BASE_URL: ${REACT_APP_BASE_URL:-http://localhost:8000}
+    container_name: sii-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      - backend
     networks:
       - app-network
 
   redis:
     image: redis:7-alpine
+    container_name: sii-redis
     ports:
       - "${REDIS_PORT}:6379"
     volumes:
@@ -61,6 +87,7 @@ services:
 
   db:
     image: postgres:15-alpine
+    container_name: sii-db
     environment:
       POSTGRES_DB: ${PSQL_BD_NAME}
       POSTGRES_USER: ${PSQL_USER}
@@ -69,6 +96,11 @@ services:
       - "${PSQL_PORT}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PSQL_USER} -d ${PSQL_BD_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     networks:
       - app-network
 

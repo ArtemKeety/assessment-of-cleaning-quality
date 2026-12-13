@@ -1,0 +1,181 @@
+:root {
+    --report-photo-h: 260px;
+    --report-radius: 12px;
+    --report-border: 1px solid #ddd;
+}
+
+/* Сделаем модалку шире */
+.flatdetails-modal {
+    width: min(1100px, 96vw);
+    max-width: 1100px;
+    max-height: 92vh;
+}
+
+/* Body: контент + sticky футер */
+.report-body {
+    display: flex;
+    flex-direction: column;
+    height: 80vh;
+    min-height: 400px;
+}
+
+.report-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: 12px;
+}
+
+.report-footer {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    padding: 12px 0;
+    border-top: 1px solid #eee;
+    z-index: 10;
+}
+
+/* Список */
+.report-details-list {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.report-details-empty {
+    font-size: 13px;
+    color: #777;
+}
+
+/* 2 колонки */
+.report-detail-row.report-compare-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+
+.report-compare-col {
+    width: 100%;
+}
+
+/* Одинаковый фрейм слева/справа */
+.report-photo-frame {
+    width: 100%;
+    height: var(--report-photo-h);
+    border-radius: var(--report-radius);
+    border: var(--report-border);
+    overflow: hidden;
+    background: #fff;
+    position: relative;
+
+    /* ✅ центрируем содержимое, чтобы contain выглядел ровно */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* ✅ Фото без обрезки: вписываем в рамку */
+.report-detail-image,
+.report-upload-preview {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    background: #fff;
+}
+
+/* Заглушка */
+.report-detail-noimage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #999;
+}
+
+/* Дроп-зона занимает весь фрейм */
+.report-upload-dropzone {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #fafafa;
+    border: 2px dashed #cfcfcf;
+    border-radius: 0;
+    /* скругление уже на фрейме */
+    cursor: pointer;
+
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.report-upload-dropzone:hover {
+    background: #f2f2f2;
+    border-color: #bdbdbd;
+}
+
+.report-upload-text {
+    font-size: 14px;
+    color: #777;
+}
+
+.report-upload-input-hidden {
+    display: none;
+}
+
+/* Обёртка превью (нужна для крестика) */
+.report-upload-preview-wrap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+
+    /* ✅ чтобы крестик был в углу рамки, а картинка центрировалась */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Крестик */
+.report-upload-remove-x {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+
+    font-size: 18px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 5;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+.report-upload-remove-x:hover {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+/* Адаптив */
+@media (max-width: 820px) {
+    .report-detail-row.report-compare-row {
+        grid-template-columns: 1fr;
+    }
+
+    :root {
+        --report-photo-h: 220px;
+    }
+}

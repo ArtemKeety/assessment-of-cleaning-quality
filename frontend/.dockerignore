@@ -1,0 +1,8 @@
+node_modules
+build
+.git
+.vscode
+*.md
+start
+.env
+.env.*

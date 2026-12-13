@@ -1,8 +1,6 @@
 import os
 
-from dotenv import load_dotenv
-
-load_dotenv()
+from . import env as _env  # noqa: F401
 
 AI_API_KEY = os.environ["API_KEY"]
 AI_API_BASE = os.getenv("AI_API_BASE", "https://lite-llm.oceli.energy/v1")

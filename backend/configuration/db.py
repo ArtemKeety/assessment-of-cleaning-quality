@@ -1,8 +1,7 @@
 import os
-from .base import MAX_CONNECTIONS, MIN_CONNECTIONS, TIMEOUT
-from dotenv import load_dotenv
 
-load_dotenv()
+from .base import MAX_CONNECTIONS, MIN_CONNECTIONS, TIMEOUT
+from . import env as _env  # noqa: F401
 
 class PsqlConfig:
     host = os.getenv('PSQL_HOST')

@@ -1,0 +1,69 @@
+.button {
+    background-color: green;
+    color: white;
+    font-size: 16px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.button:hover {
+    background-color: darkgreen;
+    transform: scale(1.05);
+}
+
+.icon {
+    margin-right: 8px;
+    font-size: 20px;
+}
+
+.button.add-flat {
+    background: linear-gradient(90deg, #22c55e, #16a34a);
+    padding: 12px 18px;
+    border-radius: 8px;
+    /* чуть более квадратная */
+    font-weight: 600;
+    box-shadow: 0 8px 18px rgba(16, 185, 129, 0.18);
+    transition: background 220ms ease, transform 180ms ease, box-shadow 220ms ease, border-radius 180ms ease;
+}
+
+.button.add-flat .icon {
+    margin-right: 10px;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 6px;
+    border-radius: 6px;
+    /* чуть квадратная иконка */
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: background 180ms ease, color 180ms ease, border-radius 180ms ease, transform 180ms ease;
+}
+
+.button.add-flat:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.22);
+    background: linear-gradient(90deg, #16a34a, #0f9a3a);
+    /* смена фона при hover */
+    border-radius: 4px;
+    /* при наведении — ещё более квадратная */
+}
+
+.button.add-flat:hover .icon {
+    background: #fff;
+    /* иконка становится светлой на контрасте */
+    color: #16a34a;
+    border-radius: 4px;
+    /* квадратная иконка */
+    transform: scale(1.03);
+}
+
+.button.add-flat:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 12px 28px rgba(16, 185, 129, 0.22);
+}

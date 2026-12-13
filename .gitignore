@@ -136,6 +136,8 @@ celerybeat.pid
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
@@ -213,4 +215,13 @@ __marimo__/
 *.jpg
 *.jpeg
 *.gif
+
+# Monorepo
+frontend/node_modules/
+frontend/build/
+backend/.venv/
+.idea/
+
+# Keep frontend static assets in git
+!frontend/src/image/**
 
