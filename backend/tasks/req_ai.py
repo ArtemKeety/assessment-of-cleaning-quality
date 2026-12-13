@@ -18,7 +18,7 @@ from .eq_image import draw_dirt_boxes
     ignore_result=False,
     soft_time_limit=600,
     time_limit=720,
-    autoretry_for=(APIError, APIConnectionError, ConnectionError, OSError),
+    autoretry_for=(APIError, APIConnectionError, ConnectionError, OSError, RuntimeError),
 )
 def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
     LOGGER.info("celery is starting report_id=%s photos=%s", report_id, len(photos))

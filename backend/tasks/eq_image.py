@@ -17,7 +17,7 @@ def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str:
         image = Image.open(dirty_path).convert("RGB")
     except OSError as exc:
         LOGGER.error("Failed to open dirty photo %s: %s", dirty_path, exc)
-        return "default.gif"
+        raise
 
     draw = ImageDraw.Draw(image)
     width, height = image.size

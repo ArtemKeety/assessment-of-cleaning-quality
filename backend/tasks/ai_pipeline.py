@@ -11,7 +11,16 @@ from .ai_parse import _format_comment, _parse_boxes, parse_json
 from .ai_types import CleaningAssessment, DirtBox, ModelPayload
 
 
-@CustomRetry(5, 1, APIError, APIConnectionError, APITimeoutError, ConnectionError, ValueError)
+@CustomRetry(
+    5,
+    1,
+    APIError,
+    APIConnectionError,
+    APITimeoutError,
+    ConnectionError,
+    ValueError,
+    RuntimeError,
+)
 def assess_cleaning(clear: str, dirty: str) -> CleaningAssessment:
     """
     Один пайплайн:

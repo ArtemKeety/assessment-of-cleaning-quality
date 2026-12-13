@@ -16,9 +16,18 @@ def test_extract_json_from_markdown_fence():
 
 
 def test_extract_json_from_noisy_text():
-    raw = 'Вот результат:\n{"matched": false, "score": 0, "deficiencies": "x", "recommendations": "y", "boxes": []}\nконец'
+    raw = (
+        'Вот результат:\n{"matched": false, "score": 0, "deficiencies": "x", '
+        '"recommendations": "y", "boxes": []}\nконец'
+    )
     data = _extract_json(raw)
     assert data["matched"] is False
+
+
+def test_extract_json_rejects_missing_fields():
+    raw = '{"matched": true, "score": 5}'
+    with pytest.raises(ValueError, match="missing required fields"):
+        _extract_json(raw)
 
 
 def test_parse_boxes_clamps_and_filters_invalid():
@@ -40,26 +49,33 @@ def test_format_comment_for_mismatch():
     text = _format_comment(
         {
             "matched": False,
-            "deficiencies": "",
+            "deficiencies": "несоответствие ракурса",
             "score": 9,
-            "recommendations": "",
+            "recommendations": "загрузите корректные фото",
         }
     )
     assert "Оценка: 0" in text
-    assert "несоответствие" in text.lower() or "корректные" in text.lower()
+    assert "несоответствие ракурса" in text
+    assert "загрузите корректные фото" in text
 
 
 def test_format_comment_for_clean_match():
     text = _format_comment(
         {
             "matched": True,
-            "deficiencies": "",
+            "deficiencies": "не обнаружено",
             "score": 9,
-            "recommendations": "",
+            "recommendations": "поддерживайте текущий уровень чистоты",
         }
     )
     assert "Оценка: 9" in text
-    assert "Недостатки:" in text
+    assert "Недостатки: не обнаружено" in text
+    assert "поддерживайте текущий уровень чистоты" in text
+
+
+def test_format_comment_rejects_missing_score():
+    with pytest.raises(ValueError, match="matched/score"):
+        _format_comment({"matched": True, "deficiencies": "x"})
 
 
 def test_extract_json_repairs_truncated_response():
@@ -73,5 +89,6 @@ def test_extract_json_repairs_truncated_response():
     assert data["matched"] is True
     assert data["score"] == 6
     assert data["deficiencies"] == "пыль на полу"
+    assert data["recommendations"] == "протрите пол"
     assert len(data["boxes"]) >= 1
     assert data["boxes"][0]["label"] == "пыль"

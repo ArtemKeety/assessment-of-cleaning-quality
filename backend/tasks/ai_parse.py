@@ -59,50 +59,12 @@ def _repair_truncated_json(blob: str) -> str:
     return s
 
 
-def _fallback_from_partial(text: str) -> ModelPayload:
-    """
-    Запасной разбор, если json.loads так и не смог.
-
-    Достаёт поля matched/score/deficiencies/recommendations и целые боксы
-    регулярками из куска текста — лучше частичный результат, чем падение.
-    """
-    matched: bool = True
-    m_matched = re.search(r'"matched"\s*:\s*(true|false)', text, flags=re.I)
-    if m_matched:
-        matched = m_matched.group(1).lower() == "true"
-
-    def _str_field(name: str) -> str:
-        found = re.search(rf'"{name}"\s*:\s*"((?:\\.|[^"\\])*)"', text)
-        return found.group(1) if found else ""
-
-    score: int = 0
-    m_score = re.search(r'"score"\s*:\s*(-?\d+)', text)
-    if m_score:
-        score = int(m_score.group(1))
-
-    box_objs: list[tuple[str, str, str, str, str]] = re.findall(
-        r'\{\s*"x"\s*:\s*([0-9.]+)\s*,\s*"y"\s*:\s*([0-9.]+)\s*,\s*"w"\s*:\s*([0-9.]+)\s*,\s*"h"\s*:\s*([0-9.]+)'
-        r'(?:\s*,\s*"label"\s*:\s*"((?:\\.|[^"\\])*)")?\s*\}',
-        text,
-    )
-    boxes: list[BoxPayload] = [
-        {
-            "x": float(x),
-            "y": float(y),
-            "w": float(w),
-            "h": float(h),
-            "label": label or "",
-        }
-        for x, y, w, h, label in box_objs
-    ]
-
-    return {
-        "matched": matched,
-        "deficiencies": _str_field("deficiencies"),
-        "score": score,
-        "recommendations": _str_field("recommendations"),
-        "boxes": boxes,
-    }
+def _require_payload(data: dict[str, Any]) -> ModelPayload:
+    """Проверяет обязательные поля модели; без подстановок дефолтов."""
+    missing = [key for key in ("matched", "score", "deficiencies", "recommendations", "boxes") if key not in data]
+    if missing:
+        raise ValueError(f"Model JSON missing required fields: {missing}; got keys={sorted(data)}")
+    return data  # type: ignore[return-value]
 
 
 def _extract_json(text: str) -> ModelPayload:
@@ -112,8 +74,8 @@ def _extract_json(text: str) -> ModelPayload:
     Порядок попыток:
     1) обычный json.loads;
     2) loads после _repair_truncated_json;
-    3) то же для куска до последней };
-    4) если всё упало — _fallback_from_partial.
+    3) то же для куска до последней }.
+    Без regex-fallback и без выдуманных значений.
     """
     text = _strip_code_fence(text)
     start: int = text.find("{")
@@ -127,16 +89,17 @@ def _extract_json(text: str) -> ModelPayload:
         candidates.append(blob[: last_brace + 1])
         candidates.append(_repair_truncated_json(blob[: last_brace + 1]))
 
+    last_error: Exception | None = None
     for candidate in candidates:
         try:
             data: Any = json.loads(candidate)
             if isinstance(data, dict):
-                return data  # type: ignore[return-value]
-        except json.JSONDecodeError:
+                return _require_payload(data)
+        except (json.JSONDecodeError, ValueError) as exc:
+            last_error = exc
             continue
 
-    LOGGER.warning("JSON parse failed, using partial fallback. Raw tail: %s", text[-500:])
-    return _fallback_from_partial(text)
+    raise ValueError(f"Failed to parse model JSON: {last_error}; tail={text[-500:]}")
 
 
 def _parse_boxes(raw_boxes: list[BoxPayload] | list[dict[str, Any]] | None) -> list[DirtBox]:
@@ -152,11 +115,13 @@ def _parse_boxes(raw_boxes: list[BoxPayload] | list[dict[str, Any]] | None) -> l
     for item in raw_boxes[:8]:
         if not isinstance(item, dict):
             continue
+        if not all(key in item for key in ("x", "y", "w", "h")):
+            continue
         try:
-            x: float = _clamp01(item.get("x", 0))
-            y: float = _clamp01(item.get("y", 0))
-            w: float = _clamp01(item.get("w", 0))
-            h: float = _clamp01(item.get("h", 0))
+            x: float = _clamp01(item["x"])
+            y: float = _clamp01(item["y"])
+            w: float = _clamp01(item["w"])
+            h: float = _clamp01(item["h"])
         except (TypeError, ValueError):
             continue
 
@@ -175,25 +140,20 @@ def _parse_boxes(raw_boxes: list[BoxPayload] | list[dict[str, Any]] | None) -> l
 
 
 def _format_comment(data: ModelPayload | dict[str, Any]) -> str:
-    """Собирает человекочитаемую строку: Недостатки / Оценка / Рекомендации."""
-    matched: bool = bool(data.get("matched", True))
+    """Собирает человекочитаемую строку из полей модели без подстановки текстов."""
+    if "matched" not in data or "score" not in data:
+        raise ValueError(f"Model JSON missing matched/score: keys={sorted(data)}")
+
+    matched: bool = bool(data["matched"])
     deficiencies: str = str(data.get("deficiencies") or "").strip()
     recommendations: str = str(data.get("recommendations") or "").strip()
     try:
-        score: int = int(data.get("score", 0))
-    except (TypeError, ValueError):
-        score = 0
+        score: int = int(data["score"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid score from model: {data.get('score')!r}") from exc
     score = max(0, min(10, score))
-
     if not matched:
-        deficiencies = deficiencies or "невозможно оценить — несоответствие изображений"
-        recommendations = recommendations or "загрузите корректные фото"
         score = 0
-
-    if not deficiencies:
-        deficiencies = "не обнаружено" if matched else "невозможно оценить — несоответствие изображений"
-    if not recommendations:
-        recommendations = "поддерживайте текущий уровень чистоты" if score >= 8 else "уберите заметные загрязнения"
 
     return (
         f"Недостатки: {deficiencies}. "
