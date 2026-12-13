@@ -7,23 +7,13 @@ from internal.repository.postgres.report import ReportRepo
 from internal.shemas import Report, ReportPath, Pagination
 
 
-class FakePrepared:
-    def __init__(self):
-        self.calls = []
-
-    async def fetchval(self, *args):
-        self.calls.append(args)
-        return True
-
-
 class FakeConn:
-    def __init__(self, *, fetchval_result=None, fetch_result=None, prepared=None):
+    def __init__(self, *, fetchval_result=None, fetch_result=None):
         self._fetchval_result = fetchval_result
         self._fetch_result = fetch_result
-        self._prepared = prepared or FakePrepared()
         self.fetchval_calls = []
         self.fetch_calls = []
-        self.prepare_calls = []
+        self.execute_calls = []
 
     async def fetchval(self, query, *args):
         self.fetchval_calls.append((query, args))
@@ -33,9 +23,9 @@ class FakeConn:
         self.fetch_calls.append((query, args))
         return self._fetch_result
 
-    async def prepare(self, query):
-        self.prepare_calls.append(query)
-        return self._prepared
+    async def execute(self, query, *args):
+        self.execute_calls.append((query, args))
+        return "INSERT 0 0"
 
 
 @pytest.fixture(autouse=True)
@@ -78,9 +68,8 @@ async def test_add_report_place_raises_when_insert_returns_nothing(sample_date):
 
 
 @pytest.mark.asyncio
-async def test_add_report_photo_raw_inserts_photo_count_times():
-    prepared = FakePrepared()
-    repo = ReportRepo(conn=FakeConn(prepared=prepared))
+async def test_add_report_photo_raw_bulk_inserts_with_generate_series():
+    repo = ReportRepo(conn=FakeConn())
 
     await repo.add_report_photo_raw(
         report_id=10,
@@ -89,19 +78,16 @@ async def test_add_report_photo_raw_inserts_photo_count_times():
         count=3,
     )
 
-    assert len(repo.conn.prepare_calls) == 1
-    assert "insert into report_part" in repo.conn.prepare_calls[0].lower()
-    assert prepared.calls == [
-        (10, "kitchen", "a.jpg"),
-        (10, "kitchen", "a.jpg"),
-        (10, "kitchen", "a.jpg"),
-    ]
+    assert len(repo.conn.execute_calls) == 1
+    query, args = repo.conn.execute_calls[0]
+    assert "INSERT INTO report_part" in query
+    assert "generate_series" in query
+    assert args == (10, "kitchen", "a.jpg", 3)
 
 
 @pytest.mark.asyncio
-async def test_add_report_photo_raw_with_zero_count_skips_inserts():
-    prepared = FakePrepared()
-    repo = ReportRepo(conn=FakeConn(prepared=prepared))
+async def test_add_report_photo_raw_with_zero_count_still_runs_one_query():
+    repo = ReportRepo(conn=FakeConn())
 
     await repo.add_report_photo_raw(
         report_id=10,
@@ -110,8 +96,9 @@ async def test_add_report_photo_raw_with_zero_count_skips_inserts():
         count=0,
     )
 
-    assert len(repo.conn.prepare_calls) == 1
-    assert prepared.calls == []
+    assert len(repo.conn.execute_calls) == 1
+    _, args = repo.conn.execute_calls[0]
+    assert args == (10, "kitchen", "a.jpg", 0)
 
 
 @pytest.mark.asyncio

@@ -10,23 +10,12 @@ class FakeUploadFile:
         self.filename = filename
 
 
-class FakePrepared:
-    def __init__(self):
-        self.calls = []
-
-    async def fetchval(self, *args):
-        self.calls.append(args)
-        return True
-
-
 class FakeConn:
-    def __init__(self, *, fetchval_result=None, fetch_result=None, prepared=None):
+    def __init__(self, *, fetchval_result=None, fetch_result=None):
         self._fetchval_result = fetchval_result
         self._fetch_result = fetch_result
-        self._prepared = prepared or FakePrepared()
         self.fetchval_calls = []
         self.fetch_calls = []
-        self.prepare_calls = []
         self.execute_calls = []
 
     async def fetchval(self, query, *args):
@@ -36,10 +25,6 @@ class FakeConn:
     async def fetch(self, query, *args):
         self.fetch_calls.append((query, args))
         return self._fetch_result
-
-    async def prepare(self, query):
-        self.prepare_calls.append(query)
-        return self._prepared
 
     async def execute(self, query, *args):
         self.execute_calls.append((query, args))
@@ -82,16 +67,17 @@ async def test_add_flat_raises_when_insert_returns_nothing():
 
 
 @pytest.mark.asyncio
-async def test_add_flat_photo_inserts_each_file():
-    prepared = FakePrepared()
-    repo = FlatRepo(conn=FakeConn(prepared=prepared))
+async def test_add_flat_photo_bulk_inserts_with_unnest():
+    repo = FlatRepo(conn=FakeConn())
     photos = [FakeUploadFile("1.jpg"), FakeUploadFile("2.jpg")]
 
     await repo.add_flat_photo(photos=photos, flat_id=10)
 
-    assert len(repo.conn.prepare_calls) == 1
-    assert "INSERT INTO photo" in repo.conn.prepare_calls[0]
-    assert prepared.calls == [("1.jpg", 10), ("2.jpg", 10)]
+    assert len(repo.conn.execute_calls) == 1
+    query, args = repo.conn.execute_calls[0]
+    assert "INSERT INTO photo" in query
+    assert "unnest" in query
+    assert args == (["1.jpg", "2.jpg"], 10)
 
 
 @pytest.mark.asyncio

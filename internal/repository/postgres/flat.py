@@ -21,9 +21,15 @@ class FlatRepo:
 
 
     async def add_flat_photo(self, photos: list[UploadFile], flat_id: int) -> None:
-        req = await self.conn.prepare('INSERT INTO photo (path, flat_id) VALUES ($1, $2)')
-        for photo in photos:
-            await req.fetchval(photo.filename, flat_id)
+        await self.conn.execute(
+            """
+            INSERT INTO photo (path, flat_id)
+            SELECT path, $2
+            FROM unnest($1::text[]) AS path
+            """,
+            [photo.filename for photo in photos],
+            flat_id,
+        )
 
 
     async def delete(self, flat_id: int) -> None:

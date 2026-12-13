@@ -20,9 +20,14 @@ class ReportRepo:
 
 
     async def add_report_photo_raw(self, report_id: int, info: str, photo: str, count: int) -> None:
-        req = await self.conn.prepare("insert into report_part (report_id, info, path) values ($1, $2, $3)")
-        for _ in range(count):
-            await req.fetchval(report_id, info, photo)
+        await self.conn.execute(
+            """
+            INSERT INTO report_part (report_id, info, path)
+            SELECT $1, $2, $3
+            FROM generate_series(1, $4)
+            """,
+            report_id, info, photo, count,
+        )
 
 
     async def del_report(self, report_id: int) -> None:
