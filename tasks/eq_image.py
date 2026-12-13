@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from configuration import REPORT_FILE_PATH
 from customlogger import LOGGER
-from .ai_handler import DirtBox
+from .ai_types import DirtBox
 
 
 def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str:

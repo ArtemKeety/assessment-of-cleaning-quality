@@ -6,7 +6,7 @@ from celery_app import celery_app
 from configuration import FLAT_FILE_PATH, RAW_REPORT_FILE_PATH
 from customlogger import LOGGER
 from database.sync_psql import SyncPsql
-from .ai_handler import assess_cleaning
+from .ai_pipeline import assess_cleaning
 from .eq_image import draw_dirt_boxes
 
 

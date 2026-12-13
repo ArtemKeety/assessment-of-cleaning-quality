@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from configuration import FLAT_FILE_PATH, RAW_REPORT_FILE_PATH, REPORT_FILE_PATH
-from tasks.ai_handler import assess_cleaning
+from tasks.ai_pipeline import assess_cleaning
 from tasks.eq_image import draw_dirt_boxes
 
 pytestmark = pytest.mark.skipif(

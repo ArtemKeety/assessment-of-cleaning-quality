@@ -26,7 +26,8 @@ from configuration import (  # noqa: E402
     RAW_REPORT_FILE_PATH,
     REPORT_FILE_PATH,
 )
-from tasks.ai_handler import assess_cleaning, client  # noqa: E402
+from tasks.ai_ask import client  # noqa: E402
+from tasks.ai_pipeline import assess_cleaning  # noqa: E402
 from tasks.eq_image import draw_dirt_boxes  # noqa: E402
 
 
