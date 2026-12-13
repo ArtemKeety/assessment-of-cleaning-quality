@@ -1,0 +1,44 @@
+[project]
+name = "assessment-of-cleaning-quality"
+version = "1.4.2"
+description = "Backend service for cleaning quality assessment"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "aiofiles==24.1.0",
+    "alembic==1.17.2",
+    "asyncpg==0.30.0",
+    "babel==2.17.0",
+    "bcrypt==5.0.0",
+    "celery==5.5.3",
+    "fastapi==0.116.1",
+    "fastapi-babel==1.0.0",
+    "fastapi-limiter==0.1.6",
+    "granian==2.6.0",
+    "openai==2.54.0",
+    "orjson==3.11.4",
+    "pillow==12.0.0",
+    "psycopg2-binary==2.9.11",
+    "pydantic==2.11.7",
+    "python-dotenv==1.1.1",
+    "python-multipart==0.0.20",
+    "redis==5.2.1",
+    "requests==2.32.4",
+    "sqlalchemy==2.0.44",
+    "uvicorn[standard]==0.56.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "pytest>=9.0.0",
+    "pytest-asyncio>=1.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["test"]

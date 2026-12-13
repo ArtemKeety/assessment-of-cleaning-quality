@@ -5,11 +5,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class PsqlConfig:
-    host = os.getenv('psql_host')
-    port = int(os.getenv('psql_port'))
-    user = os.getenv('psql_user')
-    password = os.getenv('psql_pass')
-    database = os.getenv('psql_bd_name')
+    host = os.getenv('PSQL_HOST')
+    port = int(os.getenv('PSQL_PORT'))
+    user = os.getenv('PSQL_USER')
+    password = os.getenv('PSQL_PASS')
+    database = os.getenv('PSQL_BD_NAME')
     timeout = TIMEOUT
     max_size = MAX_CONNECTIONS
     min_size = MIN_CONNECTIONS
@@ -19,9 +19,9 @@ class PsqlConfig:
 
 
 class RedisConfig:
-    host = os.getenv('redis_host')
-    port = int(os.getenv('redis_port'))
-    db = int(os.getenv('redis_db_number'))
+    host = os.getenv('REDIS_HOST')
+    port = int(os.getenv('REDIS_PORT'))
+    db = int(os.getenv('REDIS_DB_NUMBER'))
     decode_responses = False
     max_connections = MAX_CONNECTIONS
 

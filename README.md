@@ -7,7 +7,7 @@ Backend-сервис для обработки и оценки качества 
 
 ## ⚙️ Tech stack
 
-- Python 3.13
+- Python 3.12+
 - FastAPI
 - PostgreSQL
 - Redis
@@ -15,6 +15,18 @@ Backend-сервис для обработки и оценки качества 
 - Alembic
 - Docker / Docker Compose
 - Pydantic
+- uv
+
+---
+
+## Setup
+
+```powershell
+uv sync
+.\.venv\Scripts\activate
+```
+
+Dev deps (pytest/httpx) уже в группе `dev` и ставятся через `uv sync`.
 
 ---
 
@@ -51,4 +63,5 @@ assessment-of-cleaning-quality/
 ├── docker-compose.yaml
 ├── Dockerfile
 ├── Dockerfile.celery
-└── requirements.txt
+├── pyproject.toml
+└── uv.lock
