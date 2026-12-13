@@ -1,14 +1,13 @@
-# Translations template for PROJECT.
-# Copyright (C) 2025 ORGANIZATION
-# This file is distributed under the same license as the PROJECT project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+# Translations template for assessment-of-cleaning-quality.
+# Copyright (C) 2025
+# This file is distributed under the same license as the project.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PROJECT VERSION\n"
+"Project-Id-Version: assessment-of-cleaning-quality\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-12-11 01:05+0300\n"
+"POT-Creation-Date: 2026-03-13 15:30+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,3 +16,68 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.17.0\n"
 
+msgid "User already exists"
+msgstr ""
+
+msgid "Error adding user"
+msgstr ""
+
+msgid "User not found"
+msgstr ""
+
+msgid "Invalid password"
+msgstr ""
+
+msgid "Passwords do not match"
+msgstr ""
+
+msgid "Password must contain a special character"
+msgstr ""
+
+msgid "Too many requests"
+msgstr ""
+
+msgid "Error adding flat"
+msgstr ""
+
+msgid "Flat data not found"
+msgstr ""
+
+msgid "A user cannot have more than {count} flats"
+msgstr ""
+
+msgid "Error adding report"
+msgstr ""
+
+msgid "Report not found"
+msgstr ""
+
+msgid "Photo count does not match"
+msgstr ""
+
+msgid "An unexpected error has occurred"
+msgstr ""
+
+msgid "Connection error"
+msgstr ""
+
+msgid "Constraint violation"
+msgstr ""
+
+msgid "Too many photos"
+msgstr ""
+
+msgid "Unsupported file format"
+msgstr ""
+
+msgid "file is too large"
+msgstr ""
+
+msgid "Credentials not found"
+msgstr ""
+
+msgid "Session expired"
+msgstr ""
+
+msgid "User-Agent does not match"
+msgstr ""

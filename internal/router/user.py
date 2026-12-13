@@ -9,14 +9,19 @@ from configuration import LIFE_TIME, HTTP_ONLY, SECURE_CONNECTION
 router = APIRouter(prefix="/api/v1")
 
 
-@router.post("/sign-up", response_model=Session)
+@router.post(
+    "/sign-up",
+    response_model=Session,
+    summary="Sign up",
+    description="Register a new user and set session cookie",
+)
 async def sign_up(
         r: UserRegister,
         res: Response,
         agent: UserAgent,
         service: LayerDep,
         redis: RedisSession
-)-> Session:
+) -> Session:
     s: Session = await service.User.sign_up(r, agent, redis)
     res.set_cookie(
         'session',
@@ -28,14 +33,20 @@ async def sign_up(
     )
     return s
 
-@router.post("/sign-in", response_model=Session)
+
+@router.post(
+    "/sign-in",
+    response_model=Session,
+    summary="Sign in",
+    description="Authenticate user and set session cookie",
+)
 async def sign_in(
         u: UserLogin,
         res: Response,
         agent: UserAgent,
-        service:LayerDep,
+        service: LayerDep,
         redis: RedisSession
-)-> Session:
+) -> Session:
     s: Session = await service.User.sign_in(u, agent, redis)
     res.set_cookie(
         'session',
@@ -47,7 +58,12 @@ async def sign_in(
     )
     return s
 
-@router.post("/logout")
+
+@router.post(
+    "/logout",
+    summary="Logout",
+    description="Delete session from Redis and clear cookie",
+)
 async def logout(
         res: Response,
         redis: RedisSession,
@@ -58,7 +74,13 @@ async def logout(
     return {"message": "success"}
 
 
-@router.delete("/delete", response_model=None, status_code=204)
+@router.delete(
+    "/delete",
+    response_model=None,
+    status_code=204,
+    summary="Delete account",
+    description="Deactivate user account and clear session",
+)
 async def delete(
         res: Response,
         redis: RedisSession,
@@ -70,6 +92,12 @@ async def delete(
     return await service.User.del_user(user_data.get('user_id'))
 
 
-@router.get("/check-auth", dependencies=[Depends(user_identy)], include_in_schema=False)
+@router.get(
+    "/check-auth",
+    dependencies=[Depends(user_identy)],
+    include_in_schema=False,
+    summary="Check auth",
+    description="Verify that the current session is valid",
+)
 async def check_auth():
     return {"message": "success"}

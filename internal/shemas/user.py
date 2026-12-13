@@ -23,7 +23,7 @@ class UserRegister(UserLogin):
     @model_validator(mode='after')
     def verify(self) -> 'UserRegister':
         if self.password != self.confirm:
-            raise CustomHTTPException(detail=_('Passwords do not equal'), status_code=400)
+            raise CustomHTTPException(detail=_('Passwords do not match'), status_code=400)
         return self
 
 
@@ -31,6 +31,6 @@ class UserRegister(UserLogin):
     def validate_password(cls, value:str) -> str:
         pattern4 = r'[' + re.escape('!@#$%^&*') + r']'
         if not re.search(pattern4, value):
-            raise CustomHTTPException(detail=_('Password must have been complicated'), status_code=400)
+            raise CustomHTTPException(detail=_('Password must contain a special character'), status_code=400)
         return value
 

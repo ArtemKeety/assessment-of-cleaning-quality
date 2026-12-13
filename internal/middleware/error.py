@@ -25,7 +25,7 @@ class ErrorHandler:
         return JSONResponse(
             status_code=409,
             content={
-                "message": _("violation of the terms"),
+                "message": _("Constraint violation"),
                 "error": f"{type(exception).__name__}:{exception}"
             }
         )
@@ -45,7 +45,7 @@ class ErrorHandler:
         return JSONResponse(
             status_code=500,
             content={
-                "message": _("Сonnection error"),
+                "message": _("Connection error"),
                 "error": f"{type(exception).__name__}:{exception}"
             }
         )

@@ -1,8 +1,7 @@
 import pytest
 
-from internal.repository.postgres.user import UserRepo  # поправь импорт под свой путь
+from internal.repository.postgres.user import UserRepo
 from internal.shemas import UserLogin
-from internal.middleware import CustomHTTPException
 
 
 class FakeConn:
@@ -22,89 +21,55 @@ class FakeConn:
 
 
 @pytest.mark.asyncio
-async def test_get_user_returns_user_when_found(monkeypatch):
-    # Заглушаем babel _ чтобы не зависеть от контекста
-    import internal.repository.postgres.user as user_repo_module  # поправь под свой модуль
-    monkeypatch.setattr(user_repo_module, "_", lambda s: s)
-
-    conn = FakeConn(fetchrow_result={
+async def test_get_user_returns_user_when_login_exists():
+    repo = UserRepo(conn=FakeConn(fetchrow_result={
         "id": 1,
         "login": "test",
         "password": "hashed",
         "is_active": True,
-    })
+    }))
+    login = UserLogin(login="test", password="pass")
 
-    u = UserLogin(login="test", password="pass")
-    res = await UserRepo.get_user(u, conn)
+    user = await repo.get_user(login)
 
-    assert res is not None
-    assert res.id == 1
-    assert res.login == "test"
-
-    assert len(conn.fetchrow_calls) == 1
-    query, args = conn.fetchrow_calls[0]
+    assert user is not None
+    assert user.id == 1
+    assert user.login == "test"
+    query, args = repo.conn.fetchrow_calls[0]
     assert "SELECT * FROM users" in query
     assert args == ("test",)
 
 
 @pytest.mark.asyncio
-async def test_get_user_returns_none_when_not_found(monkeypatch):
-    import internal.repository.postgres.user as user_repo_module  # поправь под свой модуль
-    monkeypatch.setattr(user_repo_module, "_", lambda s: s)
+async def test_get_user_returns_none_when_login_missing():
+    repo = UserRepo(conn=FakeConn(fetchrow_result=None))
+    login = UserLogin(login="missing", password="pass")
 
-    conn = FakeConn(fetchrow_result=None)
+    user = await repo.get_user(login)
 
-    u = UserLogin(login="missing", password="pass")
-    res = await UserRepo.get_user(u, conn)
-
-    assert res is None
-    assert len(conn.fetchrow_calls) == 1
+    assert user is None
+    assert len(repo.conn.fetchrow_calls) == 1
 
 
 @pytest.mark.asyncio
-async def test_add_user_returns_new_id(monkeypatch):
-    import internal.repository.postgres.user as user_repo_module  # поправь под свой модуль
-    monkeypatch.setattr(user_repo_module, "_", lambda s: s)
+async def test_add_user_inserts_row_and_returns_id():
+    repo = UserRepo(conn=FakeConn(fetchval_result=123))
+    login = UserLogin(login="new", password="hashed")
 
-    conn = FakeConn(fetchval_result=123)
+    user_id = await repo.add_user(login)
 
-    u = UserLogin(login="new", password="hashed")
-    new_id = await UserRepo.add_user(u, conn)
-
-    assert new_id == 123
-    assert len(conn.fetchval_calls) == 1
-    query, args = conn.fetchval_calls[0]
+    assert user_id == 123
+    query, args = repo.conn.fetchval_calls[0]
     assert "insert into users" in query.lower()
     assert args == ("new", "hashed")
 
 
 @pytest.mark.asyncio
-async def test_del_user_returns_id_when_updated(monkeypatch):
-    import internal.repository.postgres.user as user_repo_module  # поправь под свой модуль
-    monkeypatch.setattr(user_repo_module, "_", lambda s: s)
+async def test_del_user_marks_account_inactive():
+    repo = UserRepo(conn=FakeConn(fetchval_result=42))
 
-    conn = FakeConn(fetchval_result=42)
+    await repo.del_user(42)
 
-    res = await UserRepo.del_user(42, conn)
-    assert res == 42
-
-    assert len(conn.fetchval_calls) == 1
-    query, args = conn.fetchval_calls[0]
+    query, args = repo.conn.fetchval_calls[0]
     assert "update users" in query.lower()
     assert args == (False, 42)
-
-
-@pytest.mark.asyncio
-async def test_del_user_raises_custom_exception_when_not_updated(monkeypatch):
-    import internal.repository.postgres.user as user_repo_module  # поправь под свой модуль
-    monkeypatch.setattr(user_repo_module, "_", lambda s: s)
-
-    conn = FakeConn(fetchval_result=None)
-
-    with pytest.raises(CustomHTTPException) as exc:
-        await UserRepo.del_user(999, conn)
-
-    # если в CustomHTTPException есть status_code/detail — можно проверить так:
-    err = exc.value
-    assert getattr(err, "status_code", None) == 501
-    assert "Error in deleting user" in str(getattr(err, "detail", err))

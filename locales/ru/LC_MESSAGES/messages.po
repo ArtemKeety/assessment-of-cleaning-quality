@@ -1,15 +1,14 @@
-# Russian translations for PROJECT.
-# Copyright (C) 2025 ORGANIZATION
-# This file is distributed under the same license as the PROJECT project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2025.
+# Russian translations for assessment-of-cleaning-quality.
+# Copyright (C) 2025
+# This file is distributed under the same license as the project.
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: PROJECT VERSION\n"
+"Project-Id-Version: assessment-of-cleaning-quality\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2025-12-11 01:05+0300\n"
-"PO-Revision-Date: 2025-12-11 01:06+0300\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"POT-Creation-Date: 2026-03-13 15:30+0300\n"
+"PO-Revision-Date: 2026-03-13 15:30+0300\n"
+"Last-Translator: \n"
 "Language: ru\n"
 "Language-Team: ru <LL@li.org>\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
@@ -23,90 +22,69 @@ msgstr ""
 msgid "User already exists"
 msgstr "Пользователь уже существует"
 
-msgid "Error in deleting user"
-msgstr "Ошибка при удалении пользователя"
-
 msgid "Error adding user"
 msgstr "Ошибка при добавлении пользователя"
 
-msgid "Error getting user"
-msgstr "Ошибка при получении пользователя"
+msgid "User not found"
+msgstr "Пользователь не найден"
 
-msgid "Error verifying password"
-msgstr "Ошибка при верификации пользователя"
+msgid "Invalid password"
+msgstr "Неверный пароль"
 
-msgid "Passwords do not equal"
+msgid "Passwords do not match"
 msgstr "Пароли не совпадают"
 
-msgid "Password must have been complicated"
-msgstr "Пароль, должен быть сложным"
+msgid "Password must contain a special character"
+msgstr "Пароль должен содержать спецсимвол"
 
-msgid "Too much request"
-msgstr "Слишком много запрос"
+msgid "Too many requests"
+msgstr "Слишком много запросов"
 
 #: flat
-msgid "Error in adding flat"
+msgid "Error adding flat"
 msgstr "Ошибка при добавлении квартиры"
 
-msgid "Error in deleting flat"
-msgstr "Ошибка при удалении квартиры"
+msgid "Flat data not found"
+msgstr "Данные по квартире не найдены"
 
-msgid "Not found flat full data"
-msgstr "Нет данных по этой квартире"
-
-msgid "A user cannot have a flat of more than"
-msgstr "Пользователь не может иметь квартир больше"
+msgid "A user cannot have more than {count} flats"
+msgstr "Пользователь не может иметь больше {count} квартир"
 
 #: report
 msgid "Error adding report"
 msgstr "Ошибка при добавлении отчёта"
 
-msgid "Error deleting report"
-msgstr "Ошибка при удалении отчёта"
+msgid "Report not found"
+msgstr "Отчёт не найден"
 
-msgid "Not found report"
-msgstr "Не найден отчёт"
-
-msgid "Not equal count photos"
-msgstr "Количество фотографий не соответствует"
+msgid "Photo count does not match"
+msgstr "Количество фотографий не совпадает"
 
 #: errors
 msgid "An unexpected error has occurred"
 msgstr "Произошла непредвиденная ошибка"
 
-msgid "Сonnection error"
-msgstr "Ошибка с соединением"
+msgid "Connection error"
+msgstr "Ошибка соединения"
 
-msgid "violation of the terms"
-msgstr "Нарушены условия"
+msgid "Constraint violation"
+msgstr "Нарушение ограничения"
 
 msgid "Too many photos"
-msgstr "Много фотографий"
+msgstr "Слишком много фотографий"
 
-msgid "Unnecessary data format file"
-msgstr "Не верный формат файла"
+msgid "Unsupported file format"
+msgstr "Неподдерживаемый формат файла"
 
-msgid "is big file"
-msgstr "это большой файл"
+msgid "file is too large"
+msgstr "файл слишком большой"
 
 #: auth
-msgid "Not found credentials"
-msgstr "Нет токена в запросе"
+msgid "Credentials not found"
+msgstr "Учётные данные не найдены"
 
-msgid "Out of session"
+msgid "Session expired"
 msgstr "Сессия истекла"
 
-msgid "User-Agent not match"
-msgstr "Не проходит user-agent"
-
-
-
-
-
-
-
-
-
-
-
-
+msgid "User-Agent does not match"
+msgstr "User-Agent не совпадает"

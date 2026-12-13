@@ -22,10 +22,10 @@ class ValidateFiles:
         for photo in photos:
 
             if not photo.filename.endswith(self.patterns):
-                raise CustomHTTPException(status_code=400, detail=_("Unnecessary data format file") + f" '{photo.filename}'")
+                raise CustomHTTPException(status_code=400, detail=_("Unsupported file format") + f" '{photo.filename}'")
 
             if photo.size > self.size:
-                raise CustomHTTPException(status_code=413, detail=f"'{photo.filename}' " + _("is big file"))
+                raise CustomHTTPException(status_code=413, detail=f"'{photo.filename}' " + _("file is too large"))
 
             photo.filename = f"{uuid.uuid4()}{os.path.splitext(photo.filename)[-1]}"
 

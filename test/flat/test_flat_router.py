@@ -1,143 +1,114 @@
+from types import SimpleNamespace
+
 import pytest
-from fastapi import FastAPI
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
-import asyncpg
-
-from database import DataBase
-from internal.middleware import user_identy
-from internal.service import FlatService
+from internal.router.flat import router as flat_router
 from internal.shemas import Flat, FullFlat
+from test.utils.conftest import (
+    AppFactory,
+    FakeService,
+    override_route_dependency,
+)
 
-# твой router
-from internal.router.flat import router as flat_router  # поправь импорт под свой путь
 
-
-def _override_dep_in_route(app: FastAPI, path: str, method: str, index: int, override_callable):
-    """
-    Находит зависимость Depends(...) у endpoint-а по (path, method) и заменяет её через dependency_overrides.
-    index — номер зависимости среди dependant.dependencies (обычно 0/1).
-    """
-    # ищем маршрут
-    route = None
-    for r in app.routes:
-        if getattr(r, "path", None) == path and method.upper() in getattr(r, "methods", set()):
-            route = r
-            break
-    assert route is not None, f"Route {method} {path} not found"
-
-    dependant = getattr(route, "dependant", None)
-    assert dependant is not None, "Route has no dependant"
-
-    deps = dependant.dependencies
-    assert len(deps) > index, f"Route has only {len(deps)} dependencies, index={index} is out of range"
-
-    dep_call = deps[index].call  # вот тот самый объект/функция, который FastAPI будет вызывать
-    app.dependency_overrides[dep_call] = override_callable
-    return dep_call
+FLAT_PREFIX = "/api/v1"
 
 
 @pytest.fixture
-def app():
-    app = FastAPI()
-    app.include_router(flat_router)
+def flat_service():
+    return SimpleNamespace()
 
-    async def override_db_conn():
-        return object()
 
-    async def override_user_identy():
-        return {"session": "sess-123", "user_id": 42}
-
-    app.dependency_overrides[DataBase.from_request_conn] = override_db_conn
-    app.dependency_overrides[user_identy] = override_user_identy
-
-    # --- ВАЖНО ---
-    # В /flat/add у тебя две "нестандартные" зависимости:
-    # photos: Depends(ValidateFiles())
-    # user_data: Depends(CustomRateLimit(...))
-    #
-    # Мы достаем их из маршрута и override-им "на месте".
+@pytest.fixture
+def app(flat_service):
+    factory = AppFactory(
+        routers=flat_router,
+        service=FakeService(flat=flat_service),
+    )
+    application = factory.build()
 
     async def override_photos():
-        return []  # список UploadFile; для сервиса нам достаточно пустого списка
+        return []
 
-    async def override_user_data():
-        return {"user_id": 42}
+    async def override_rate_limit():
+        return {"session": "sess-123", "user_id": 42}
 
-    # Порядок зависимостей в dependant.dependencies чаще всего соответствует порядку параметров с Depends.
-    # В твоём add_flat: photos (Depends), user_data (Depends), conn (Depends).
-    # Но conn мы уже override-им по DataBase.from_request_conn, так что интересуют первые две.
-    _override_dep_in_route(app, "/flat/add", "POST", 0, override_photos)
-    _override_dep_in_route(app, "/flat/add", "POST", 1, override_user_data)
+    override_route_dependency(application, f"{FLAT_PREFIX}/add", "POST", "photos", override_photos)
+    override_route_dependency(application, f"{FLAT_PREFIX}/add", "POST", "user_data", override_rate_limit)
 
-    return app
+    return application
 
 
 @pytest.mark.asyncio
-async def test_add_flat_returns_flat_and_calls_service(monkeypatch, app):
-    async def mock_add(name, user_id, photos, conn):
+async def test_add_flat_returns_created_flat(app, flat_service):
+    async def mock_add(name, user_id, photos):
         assert name == "My flat"
         assert user_id == 42
         assert isinstance(photos, list)
-        return Flat(id=1, name="My flat")  # подстрой поля Flat если нужно
+        return Flat(id=1, name="My flat", preview="preview.jpg")
 
-    monkeypatch.setattr(FlatService, "add", mock_add)
+    flat_service.add = mock_add
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        # name: str = Body() -> тело запроса просто JSON-строка
-        resp = await ac.post("/flat/add", json="My flat")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(f"{FLAT_PREFIX}/add", data={"name": "My flat"})
 
-    assert resp.status_code == 200, resp.text
-    assert resp.json()["name"] == "My flat"
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "My flat"
+    assert response.json()["preview"] == "preview.jpg"
 
 
 @pytest.mark.asyncio
-async def test_get_flats_returns_list(monkeypatch, app):
-    async def mock_all(user_id, conn):
+async def test_get_flats_returns_user_flat_list(app, flat_service):
+    async def mock_all(user_id, pages):
         assert user_id == 42
-        return [Flat(id=1, name="A"), Flat(id=2, name="B")]
+        return [
+            Flat(id=1, name="A", preview="a.jpg"),
+            Flat(id=2, name="B", preview="b.jpg"),
+        ]
 
-    monkeypatch.setattr(FlatService, "all", mock_all)
+    flat_service.all = mock_all
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.get("/flat/all")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(f"{FLAT_PREFIX}/all")
 
-    assert resp.status_code == 200, resp.text
-    data = resp.json()
-    assert isinstance(data, list)
+    assert response.status_code == 200, response.text
+    data = response.json()
     assert len(data) == 2
+    assert data[0]["name"] == "A"
 
 
 @pytest.mark.asyncio
-async def test_get_flat_by_id_returns_fullflat_list(monkeypatch, app):
-    async def mock_get_id(flat_id, conn):
+async def test_get_flat_by_id_returns_photo_list(app, flat_service):
+    async def mock_get_id(flat_id):
         assert flat_id == 10
-        return [FullFlat(id=10, name="A")]  # подстрой под поля FullFlat
+        return [FullFlat(id=10, path="1.jpg")]
 
-    monkeypatch.setattr(FlatService, "get_id", mock_get_id)
+    flat_service.get_id = mock_get_id
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.get("/flat/10")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(f"{FLAT_PREFIX}/10")
 
-    assert resp.status_code == 200, resp.text
-    data = resp.json()
-    assert data[0]["id"] == 10
+    assert response.status_code == 200, response.text
+    assert response.json()[0]["id"] == 10
+    assert response.json()[0]["path"] == "1.jpg"
 
 
 @pytest.mark.asyncio
-async def test_delete_flat_calls_service(monkeypatch, app):
-    async def mock_delete(flat_id, conn):
-        assert flat_id == 10
-        return 10
+async def test_delete_flat_returns_no_content(app, flat_service):
+    called = {}
 
-    monkeypatch.setattr(FlatService, "delete", mock_delete)
+    async def mock_delete(flat_id):
+        called["flat_id"] = flat_id
+
+    flat_service.delete = mock_delete
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.delete("/flat/10")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.delete(f"{FLAT_PREFIX}/10")
 
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == 10
+    assert response.status_code == 204, response.text
+    assert called["flat_id"] == 10

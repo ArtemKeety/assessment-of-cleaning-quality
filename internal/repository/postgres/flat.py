@@ -17,7 +17,7 @@ class FlatRepo:
                 name, user_id, preview.filename
         ):
             return res
-        raise CustomHTTPException(status_code=501, detail=_("Error in adding flat"))
+        raise CustomHTTPException(status_code=501, detail=_("Error adding flat"))
 
 
     async def add_flat_photo(self, photos: list[UploadFile], flat_id: int) -> None:
@@ -52,7 +52,7 @@ class FlatRepo:
             flat_id,
         ):
             return [FullFlat(**obj) for obj in res]
-        raise CustomHTTPException(status_code=404, detail=_("Not found flat full data"))
+        raise CustomHTTPException(status_code=404, detail=_("Flat data not found"))
 
 
     async def count(self, user_id: int) -> int:

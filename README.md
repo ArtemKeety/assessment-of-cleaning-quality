@@ -37,13 +37,14 @@ assessment-of-cleaning-quality/
 ├── internal/
 │   ├── middleware/
 │   ├── models/
-│   ├── repo/
+│   ├── repository/
 │   ├── router/
 │   ├── service/
-│   └── schemas/
+│   └── shemas/
 ├── locales/
 ├── static/
 ├── tasks/
+├── test/
 ├── utils/
 ├── main.py
 ├── celery_app.py

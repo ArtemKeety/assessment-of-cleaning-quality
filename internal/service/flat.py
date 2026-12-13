@@ -20,7 +20,7 @@ class FlatService:
 
             if MAX_COUNT <= await repo.Flat.count(user_id):
                 raise CustomHTTPException(
-                    detail=_("A user cannot have a flat of more than") + f" {MAX_COUNT}",
+                    detail=_("A user cannot have more than {count} flats").format(count=MAX_COUNT),
                     status_code=400,
                 )
 

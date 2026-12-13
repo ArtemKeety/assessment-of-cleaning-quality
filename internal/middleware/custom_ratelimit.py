@@ -29,4 +29,4 @@ class CustomRateLimit:
 
     @staticmethod
     async def __callback(request: Request, response: Response, pexpire: int):
-        raise CustomHTTPException(status_code=429, detail=_("Too much request"))
+        raise CustomHTTPException(status_code=429, detail=_("Too many requests"))

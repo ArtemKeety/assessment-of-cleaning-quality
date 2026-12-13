@@ -54,7 +54,7 @@ class ReportRepo:
             flat_id, pages.volume, pages.offset,
         ):
             return [Report(**obj) for obj in res]
-        raise CustomHTTPException(status_code=404, detail=_("Not found report"))
+        raise CustomHTTPException(status_code=404, detail=_("Report not found"))
 
 
     async def get_current(self, report_id: int) -> list[ReportPath]:
@@ -63,5 +63,5 @@ class ReportRepo:
             report_id,
         ):
             return [ReportPath(**obj) for obj in res]
-        raise CustomHTTPException(status_code=404, detail=_("Not found report"))
+        raise CustomHTTPException(status_code=404, detail=_("Report not found"))
 

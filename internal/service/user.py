@@ -34,10 +34,10 @@ class UserService:
     async def sign_in(self, u: UserLogin, agent:str, redis: RedisSession) -> Session:
 
         if not (user := await self.repository.User.get_user(u)):
-            raise CustomHTTPException(status_code=400, detail=_("Error getting user"))
+                raise CustomHTTPException(status_code=400, detail=_("User not found"))
 
         if not Password.verify(user.password, u.password):
-            raise CustomHTTPException(status_code=400, detail=_("Error verifying password"))
+            raise CustomHTTPException(status_code=400, detail=_("Invalid password"))
 
         session: str = f"{user.password}.{user.id}.{uuid.uuid4()}"
 

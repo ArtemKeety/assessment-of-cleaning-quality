@@ -24,7 +24,7 @@ class ReportService:
             clear_photos = await repo.Flat.get_id(flat_id)
 
             if len(clear_photos) != len(dirty_photos):
-                raise CustomHTTPException(status_code=400, detail=_("Not equal count photos"))
+                raise CustomHTTPException(status_code=400, detail=_("Photo count does not match"))
 
             task: asyncio.Task = asyncio.create_task(download_files(dirty_photos, RAW_REPORT_FILE_PATH))
 
@@ -34,7 +34,7 @@ class ReportService:
 
             await repo.Report.add_report_photo_raw(
                     report_id=report_id,
-                    info="Нейросесть обрабатывает запрос, подождите....",
+                    info="Нейросеть обрабатывает запрос, подождите...",
                     photo="default.gif",
                     count=len(dirty_photos),
             )

@@ -1,11 +1,15 @@
-import pytest
-from httpx import AsyncClient, ASGITransport
+from types import SimpleNamespace
 
-from internal.service import UserService
+import pytest
+import fastapi_babel.helpers as babel_helpers
+from httpx import ASGITransport, AsyncClient
+
 from internal.router import user_router
 from internal.shemas import Session
-from test.utils.conftest import TestAppFactory, FakeRedis
-import fastapi_babel.helpers as babel_helpers
+from test.utils.conftest import AppFactory, FakeRedis, FakeService
+
+
+USER_PREFIX = "/api/v1"
 
 
 @pytest.fixture
@@ -14,13 +18,17 @@ def fake_redis():
 
 
 @pytest.fixture
-def app_factory(fake_redis):
-    return TestAppFactory(routers=user_router, fake_redis=fake_redis)
+def user_service():
+    return SimpleNamespace()
 
 
 @pytest.fixture
-def app(app_factory):
-    return app_factory.build()
+def app(fake_redis, user_service):
+    return AppFactory(
+        routers=user_router,
+        fake_redis=fake_redis,
+        service=FakeService(user=user_service),
+    ).build()
 
 
 @pytest.fixture(autouse=True)
@@ -29,95 +37,84 @@ def disable_babel_context(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_sign_up_sets_cookie_and_returns_session(app, monkeypatch):
-    async def mock_sign_up(r, agent, redis, conn):
+async def test_sign_up_sets_session_cookie_and_returns_session(app, user_service):
+    async def mock_sign_up(r, agent, redis):
         return Session(session="new-session-abc")
 
-    monkeypatch.setattr(UserService, "sign_up", mock_sign_up)
+    user_service.sign_up = mock_sign_up
 
     payload = {
         "login": "test@example.com",
         "password": "Qwerty123!",
-        "confirm": "Qwerty123!",   # <-- добавили
+        "confirm": "Qwerty123!",
     }
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.post("/user/sign-up", json=payload)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(f"{USER_PREFIX}/sign-up", json=payload)
 
-    assert resp.status_code == 200, resp.text
-    assert resp.json()["session"] == "new-session-abc"
-
-    set_cookie = resp.headers.get("set-cookie", "")
-    assert "session=new-session-abc" in set_cookie
-
+    assert response.status_code == 200, response.text
+    assert response.json()["session"] == "new-session-abc"
+    assert "session=new-session-abc" in response.headers.get("set-cookie", "")
 
 
 @pytest.mark.asyncio
-async def test_sign_in_sets_cookie_and_returns_session(app, monkeypatch):
-    async def mock_sign_in(u, agent, redis, conn):
+async def test_sign_in_sets_session_cookie_and_returns_session(app, user_service):
+    async def mock_sign_in(u, agent, redis):
         return Session(session="login-session-xyz")
 
-    monkeypatch.setattr(UserService, "sign_in", mock_sign_in)
+    user_service.sign_in = mock_sign_in
 
     payload = {
-        "login": "test@example.com",   # <-- было email
+        "login": "test@example.com",
         "password": "Qwerty123!",
     }
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.post("/user/sign-in", json=payload)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(f"{USER_PREFIX}/sign-in", json=payload)
 
-    assert resp.status_code == 200, resp.text
-    assert resp.json()["session"] == "login-session-xyz"
-
-    set_cookie = resp.headers.get("set-cookie", "")
-    assert "session=login-session-xyz" in set_cookie
+    assert response.status_code == 200, response.text
+    assert response.json()["session"] == "login-session-xyz"
+    assert "session=login-session-xyz" in response.headers.get("set-cookie", "")
 
 
 @pytest.mark.asyncio
-async def test_logout_deletes_session_in_redis_and_deletes_cookie(app, fake_redis):
+async def test_logout_deletes_redis_session_and_clears_cookie(app, fake_redis):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.post("/user/logout")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(f"{USER_PREFIX}/logout")
 
-    assert resp.status_code == 200
-    assert resp.json() == {"message": "success"}
-
+    assert response.status_code == 200
+    assert response.json() == {"message": "success"}
     assert "sess-123" in fake_redis.deleted_keys
-
-    set_cookie = resp.headers.get("set-cookie", "")
-    assert "session=" in set_cookie
+    assert "session=" in response.headers.get("set-cookie", "")
 
 
 @pytest.mark.asyncio
-async def test_delete_user_deletes_session_and_calls_del_user(app, fake_redis, monkeypatch):
-    # del_user вызывается без self
-    async def mock_del_user(user_id, conn):
-        assert user_id == 42
-        return 42
+async def test_delete_user_deactivates_account_and_clears_session(app, fake_redis, user_service):
+    called = {}
 
-    monkeypatch.setattr(UserService, "del_user", mock_del_user)
+    async def mock_del_user(user_id):
+        called["user_id"] = user_id
+
+    user_service.del_user = mock_del_user
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.delete("/user/delete")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.delete(f"{USER_PREFIX}/delete")
 
-    assert resp.status_code == 200, resp.text
-    assert resp.json() == 42
-
+    assert response.status_code == 204, response.text
+    assert called["user_id"] == 42
     assert "sess-123" in fake_redis.deleted_keys
-
-    set_cookie = resp.headers.get("set-cookie", "")
-    assert "session=" in set_cookie
+    assert "session=" in response.headers.get("set-cookie", "")
 
 
 @pytest.mark.asyncio
-async def test_check_auth_success(app):
+async def test_check_auth_returns_success_for_valid_session(app):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        resp = await ac.get("/user/check-auth")
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.get(f"{USER_PREFIX}/check-auth")
 
-    assert resp.status_code == 200
-    assert resp.json() == {"message": "success"}
+    assert response.status_code == 200
+    assert response.json() == {"message": "success"}

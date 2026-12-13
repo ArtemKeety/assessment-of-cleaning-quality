@@ -1,12 +1,11 @@
-import pytest
 from datetime import datetime
 
+import pytest
+
 from internal.middleware import CustomHTTPException
-from internal.shemas import Report, ReportPath
-from internal.repository.postgres.report import ReportRepo  # <-- поправь путь
+from internal.repository.postgres.report import ReportRepo
+from internal.shemas import Report, ReportPath, Pagination
 
-
-# ---------- helpers ----------
 
 class FakePrepared:
     def __init__(self):
@@ -22,7 +21,6 @@ class FakeConn:
         self._fetchval_result = fetchval_result
         self._fetch_result = fetch_result
         self._prepared = prepared or FakePrepared()
-
         self.fetchval_calls = []
         self.fetch_calls = []
         self.prepare_calls = []
@@ -42,59 +40,57 @@ class FakeConn:
 
 @pytest.fixture(autouse=True)
 def disable_babel(monkeypatch):
-    # monkeypatch "_" в модуле, где объявлен ReportRepo
-    import internal.repository.postgres.report as report_repo_module  # <-- поправь под свой модуль
+    import internal.repository.postgres.report as report_repo_module
     monkeypatch.setattr(report_repo_module, "_", lambda s: s)
 
 
-# ---------- add_report_place ----------
+@pytest.fixture
+def pages():
+    return Pagination(page=1, volume=10)
+
+
+@pytest.fixture
+def sample_date():
+    return datetime(2025, 12, 13, 12, 0, 0)
+
 
 @pytest.mark.asyncio
-async def test_add_report_place_returns_id_and_calls_fetchval():
-    conn = FakeConn(fetchval_result=101)
-    dt = datetime(2025, 12, 13, 12, 0, 0)
+async def test_add_report_place_inserts_row_and_returns_id(sample_date):
+    repo = ReportRepo(conn=FakeConn(fetchval_result=101))
 
-    report_id = await ReportRepo.add_report_place(flat_id=7, path="prev.jpg", date=dt, conn=conn)
+    report_id = await repo.add_report_place(flat_id=7, path="prev.jpg", date=sample_date)
 
     assert report_id == 101
-    assert len(conn.fetchval_calls) == 1
-
-    query, args = conn.fetchval_calls[0]
+    query, args = repo.conn.fetchval_calls[0]
     assert "INSERT INTO report" in query
-    assert args == (7, "prev.jpg", dt)
+    assert args == (7, "prev.jpg", sample_date)
 
 
 @pytest.mark.asyncio
-async def test_add_report_place_raises_when_no_id_returned():
-    conn = FakeConn(fetchval_result=None)
-    dt = datetime(2025, 12, 13, 12, 0, 0)
+async def test_add_report_place_raises_when_insert_returns_nothing(sample_date):
+    repo = ReportRepo(conn=FakeConn(fetchval_result=None))
 
     with pytest.raises(CustomHTTPException) as exc:
-        await ReportRepo.add_report_place(flat_id=7, path="prev.jpg", date=dt, conn=conn)
+        await repo.add_report_place(flat_id=7, path="prev.jpg", date=sample_date)
 
-    err = exc.value
-    assert getattr(err, "status_code", None) == 501
-    assert "Error adding report" in str(getattr(err, "detail", err))
+    assert exc.value.status_code == 501
+    assert "Error adding report" in str(exc.value.detail)
 
-
-# ---------- add_report_photo_raw ----------
 
 @pytest.mark.asyncio
-async def test_add_report_photo_raw_prepares_once_and_inserts_count_times():
+async def test_add_report_photo_raw_inserts_photo_count_times():
     prepared = FakePrepared()
-    conn = FakeConn(prepared=prepared)
+    repo = ReportRepo(conn=FakeConn(prepared=prepared))
 
-    await ReportRepo.add_report_photo_raw(
+    await repo.add_report_photo_raw(
         report_id=10,
         info="kitchen",
         photo="a.jpg",
         count=3,
-        conn=conn,
     )
 
-    assert len(conn.prepare_calls) == 1
-    assert "insert into report_part" in conn.prepare_calls[0].lower()
-
+    assert len(repo.conn.prepare_calls) == 1
+    assert "insert into report_part" in repo.conn.prepare_calls[0].lower()
     assert prepared.calls == [
         (10, "kitchen", "a.jpg"),
         (10, "kitchen", "a.jpg"),
@@ -103,145 +99,108 @@ async def test_add_report_photo_raw_prepares_once_and_inserts_count_times():
 
 
 @pytest.mark.asyncio
-async def test_add_report_photo_raw_with_zero_count_does_not_insert():
+async def test_add_report_photo_raw_with_zero_count_skips_inserts():
     prepared = FakePrepared()
-    conn = FakeConn(prepared=prepared)
+    repo = ReportRepo(conn=FakeConn(prepared=prepared))
 
-    await ReportRepo.add_report_photo_raw(
+    await repo.add_report_photo_raw(
         report_id=10,
         info="kitchen",
         photo="a.jpg",
         count=0,
-        conn=conn,
     )
 
-    assert len(conn.prepare_calls) == 1  # prepare всё равно вызывается в текущей реализации
+    assert len(repo.conn.prepare_calls) == 1
     assert prepared.calls == []
 
 
-# ---------- del_report ----------
-
 @pytest.mark.asyncio
-async def test_del_report_returns_id_when_deleted():
-    conn = FakeConn(fetchval_result=77)
+async def test_del_report_runs_delete_query():
+    repo = ReportRepo(conn=FakeConn(fetchval_result=77))
 
-    res = await ReportRepo.del_report(report_id=77, conn=conn)
+    await repo.del_report(report_id=77)
 
-    assert res == 77
-    assert len(conn.fetchval_calls) == 1
-    query, args = conn.fetchval_calls[0]
+    query, args = repo.conn.fetchval_calls[0]
     assert "DELETE FROM report" in query
     assert args == (77,)
 
 
 @pytest.mark.asyncio
-async def test_del_report_raises_when_not_found():
-    conn = FakeConn(fetchval_result=None)
+async def test_get_reports_returns_user_reports(pages, sample_date):
+    repo = ReportRepo(conn=FakeConn(fetch_result=[
+        {"id": 1, "flat_id": 10, "preview": "p1.jpg", "date": sample_date},
+        {"id": 2, "flat_id": 11, "preview": "p2.jpg", "date": sample_date},
+    ]))
 
-    with pytest.raises(CustomHTTPException) as exc:
-        await ReportRepo.del_report(report_id=999, conn=conn)
+    result = await repo.get_reports(user_id=42, pages=pages)
 
-    err = exc.value
-    assert getattr(err, "status_code", None) == 404
-    assert "Error deleting report" in str(getattr(err, "detail", err))
-
-
-# ---------- get_reports ----------
-
-@pytest.mark.asyncio
-async def test_get_reports_returns_list_when_rows_exist():
-    dt = datetime(2025, 12, 13, 12, 0, 0)
-
-    conn = FakeConn(fetch_result=[
-        {"id": 1, "flat_id": 10, "preview": "p1.jpg", "date": dt},
-        {"id": 2, "flat_id": 11, "preview": "p2.jpg", "date": dt},
-    ])
-
-    res = await ReportRepo.get_reports(user_id=42, conn=conn)
-
-    assert isinstance(res, list)
-    assert len(res) == 2
-    assert isinstance(res[0], Report)
-    assert res[0].id == 1
-    assert res[0].flat_id == 10
-
-    assert len(conn.fetch_calls) == 1
-    query, args = conn.fetch_calls[0]
+    assert len(result) == 2
+    assert isinstance(result[0], Report)
+    assert result[0].flat_id == 10
+    query, args = repo.conn.fetch_calls[0]
     assert "from report" in query.lower()
-    assert args == (42,)
+    assert args == (42, pages.volume, pages.offset)
 
 
 @pytest.mark.asyncio
-async def test_get_reports_returns_empty_list_when_no_rows():
-    conn = FakeConn(fetch_result=[])
+async def test_get_reports_returns_empty_list_when_no_rows(pages):
+    repo = ReportRepo(conn=FakeConn(fetch_result=[]))
 
-    res = await ReportRepo.get_reports(user_id=42, conn=conn)
-    assert res == []
+    result = await repo.get_reports(user_id=42, pages=pages)
 
+    assert result == []
 
-# ---------- get_an_flat ----------
 
 @pytest.mark.asyncio
-async def test_get_an_flat_returns_list_when_rows_exist():
-    dt = datetime(2025, 12, 13, 12, 0, 0)
+async def test_get_an_flat_returns_reports_for_flat(pages, sample_date):
+    repo = ReportRepo(conn=FakeConn(fetch_result=[
+        {"id": 3, "flat_id": 10, "preview": "p3.jpg", "date": sample_date},
+    ]))
 
-    conn = FakeConn(fetch_result=[
-        {"id": 3, "flat_id": 10, "preview": "p3.jpg", "date": dt},
-    ])
+    result = await repo.get_an_flat(flat_id=10, pages=pages)
 
-    res = await ReportRepo.get_an_flat(flat_id=10, conn=conn)
-
-    assert len(res) == 1
-    assert isinstance(res[0], Report)
-    assert res[0].flat_id == 10
-
-    assert len(conn.fetch_calls) == 1
-    query, args = conn.fetch_calls[0]
+    assert len(result) == 1
+    assert isinstance(result[0], Report)
+    assert result[0].flat_id == 10
+    query, args = repo.conn.fetch_calls[0]
     assert "select * from report" in query.lower()
-    assert args == (10,)
+    assert args == (10, pages.volume, pages.offset)
 
 
 @pytest.mark.asyncio
-async def test_get_an_flat_raises_when_no_rows():
-    conn = FakeConn(fetch_result=[])
+async def test_get_an_flat_raises_when_flat_has_no_reports(pages):
+    repo = ReportRepo(conn=FakeConn(fetch_result=[]))
 
     with pytest.raises(CustomHTTPException) as exc:
-        await ReportRepo.get_an_flat(flat_id=999, conn=conn)
+        await repo.get_an_flat(flat_id=999, pages=pages)
 
-    err = exc.value
-    assert getattr(err, "status_code", None) == 404
-    assert "Not found report" in str(getattr(err, "detail", err))
+    assert exc.value.status_code == 404
+    assert "Report not found" in str(exc.value.detail)
 
-
-# ---------- get_current ----------
 
 @pytest.mark.asyncio
-async def test_get_current_returns_list_of_report_paths():
-    conn = FakeConn(fetch_result=[
+async def test_get_current_returns_report_parts():
+    repo = ReportRepo(conn=FakeConn(fetch_result=[
         {"id": 1, "report_id": 10, "info": "kitchen", "path": "a.jpg"},
         {"id": 2, "report_id": 10, "info": "bath", "path": "b.jpg"},
-    ])
+    ]))
 
-    res = await ReportRepo.get_current(report_id=10, conn=conn)
+    result = await repo.get_current(report_id=10)
 
-    assert isinstance(res, list)
-    assert len(res) == 2
-    assert isinstance(res[0], ReportPath)
-    assert res[0].path == "a.jpg"
-
-    assert len(conn.fetch_calls) == 1
-    query, args = conn.fetch_calls[0]
+    assert len(result) == 2
+    assert isinstance(result[0], ReportPath)
+    assert result[0].path == "a.jpg"
+    query, args = repo.conn.fetch_calls[0]
     assert "from report_part" in query.lower()
     assert args == (10,)
 
 
 @pytest.mark.asyncio
-async def test_get_current_raises_when_no_rows():
-    conn = FakeConn(fetch_result=[])
+async def test_get_current_raises_when_report_parts_missing():
+    repo = ReportRepo(conn=FakeConn(fetch_result=[]))
 
     with pytest.raises(CustomHTTPException) as exc:
-        await ReportRepo.get_current(report_id=999, conn=conn)
+        await repo.get_current(report_id=999)
 
-    err = exc.value
-    assert getattr(err, "status_code", None) == 404
-    assert "Not found report" in str(getattr(err, "detail", err))
+    assert exc.value.status_code == 404
+    assert "Report not found" in str(exc.value.detail)

@@ -23,15 +23,15 @@ async def user_identy(
         session = credentials.credentials
 
     if not session:
-        raise CustomHTTPException(status_code=401, detail=_("Not found credentials"))
+        raise CustomHTTPException(status_code=401, detail=_("Credentials not found"))
 
     redis: RedisSession = request.app.state.redis_pool
 
     if not (data := await redis.get(session)):
-        raise CustomHTTPException(status_code=401, detail=_("Out of session"))
+        raise CustomHTTPException(status_code=401, detail=_("Session expired"))
 
     if not compare_digest(request.headers.get("User-Agent"), data.get("User-Agent")):
-        raise CustomHTTPException(status_code=401, detail=_("User-Agent not match"))
+        raise CustomHTTPException(status_code=401, detail=_("User-Agent does not match"))
 
     data.update({"session": session})
 
