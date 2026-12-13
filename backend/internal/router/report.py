@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from internal.shemas import Pagination
 from .dependecies import LayerDep, Photos
 from internal.shemas import Report, ReportPath
@@ -12,7 +14,7 @@ router = APIRouter(prefix="/api/v1")
 @router.post(
     "/add",
     response_model=Report,
-    dependencies=[Depends(CustomRateLimit(1, minute=3))],
+    dependencies=[Depends(CustomRateLimit(1, timedelta(minutes=3)))],
     summary="Add report",
     description="Create a cleaning quality report for a flat",
 )

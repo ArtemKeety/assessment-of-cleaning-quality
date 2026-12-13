@@ -1,4 +1,5 @@
 from typing import Any
+from datetime import timedelta
 
 from .dependecies import LayerDep, Photos
 from fastapi import APIRouter, Form, Query, Depends
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/api/v1")
 async def add_flat(
         photos: Photos,
         service: LayerDep,
-        user_data: dict[str, Any] = Depends(CustomRateLimit(2, minute=1)),
+        user_data: dict[str, Any] = Depends(CustomRateLimit(2, timedelta(minutes=1))),
         name: str = Form(),
 ):
     return await service.Flat.add(name, user_data.get('user_id'), photos)
