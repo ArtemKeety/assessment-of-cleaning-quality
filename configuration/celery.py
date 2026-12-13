@@ -8,6 +8,10 @@ class CeleryConfig:
     CELERY_ACCEPT_CONTENT = ['application/json']
     CELERY_TASK_SERIALIZER = 'json'
     CELERY_RESULT_SERIALIZER = 'json'
+    # I/O-bound AI tasks: threads share process; SyncPsql opens a fresh conn per use.
+    CELERY_WORKER_POOL = 'threads'
+    CELERY_WORKER_CONCURRENCY = 4
+    CELERY_WORKER_PREFETCH_MULTIPLIER = 1
     CELERY_BROKER_TRANSPORT_OPTIONS = {
         'visibility_timeout': 3600,  # 1 час
         'socket_keepalive': True,

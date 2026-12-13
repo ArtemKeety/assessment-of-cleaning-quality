@@ -28,9 +28,9 @@ services:
     command: [
       "celery", "-A", "celery_app", "worker",
       "--loglevel=info",
-      "--pool=prefork",
+      "--pool=${CELERY_POOL}",
       "--concurrency=${CELERY_CONCURRENCY}",
-      "--prefetch-multiplier=1",
+      "--prefetch-multiplier=${CELERY_PREFETCH_MULTIPLIER}",
       "--queues=celery",
       "--hostname=worker@%h",
       "--without-mingle",
