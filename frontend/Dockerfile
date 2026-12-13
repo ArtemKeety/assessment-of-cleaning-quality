@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:20-alpine
 
 WORKDIR /app
 
@@ -7,16 +7,11 @@ RUN npm install
 
 COPY . .
 
-ARG REACT_APP_BASE_URL=http://localhost:8000
+# Empty = same-origin via nginx (API proxied on :3000).
+ARG REACT_APP_BASE_URL=
 ENV REACT_APP_BASE_URL=$REACT_APP_BASE_URL
 
 RUN npm run build
 
-FROM nginx:1.27-alpine
-
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/build /usr/share/nginx/html
-
-EXPOSE 80
-
-CMD ["nginx", "-g", "daemon off;"]
+# Publish build into the shared volume, then stay up so compose healthcheck passes.
+CMD ["sh", "-c", "mkdir -p /out && find /out -mindepth 1 -delete; cp -a /app/build/. /out/ && echo frontend_ready && exec tail -f /dev/null"]

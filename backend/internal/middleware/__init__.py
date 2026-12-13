@@ -2,7 +2,7 @@ from .error import CustomHTTPException, ErrorHandler
 from .logger import LogMiddleware
 from .timeout import TimeoutMiddleware
 from .auth import user_identy, UserIdenty
-from .header import get_header_data, user_address
+from .header import get_header_data, user_address, client_ip
 from .files import ValidateFiles
 from .swagger import SwaggerAuth
 from .custom_ratelimit import CustomRateLimit
@@ -21,5 +21,6 @@ __all__ = (
     'ValidateFiles',
     'CustomRateLimit',
     "get_header_data",
-    "UserIdenty"
+    "client_ip",
+    "UserIdenty",
 )

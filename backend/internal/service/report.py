@@ -70,21 +70,27 @@ class ReportService:
 
     @staticmethod
     async def task(report_id: int, request: Request):
+        done_states = {TaskCondition.success, TaskCondition.failure, "SUCCESS", "FAILURE"}
 
         while not await request.is_disconnected():
-
             state, meta = await asyncio.to_thread(get_status, str(report_id))
 
-            conditions: tuple[bool, ...] = (
-                state == TaskCondition.success or state == TaskCondition.failure,
-                meta is None,
-            )
+            if state in done_states:
+                break
 
-            if any(conditions): break
+            # PENDING / no meta yet — task not started; keep waiting (do NOT treat as done)
+            if not isinstance(meta, dict):
+                yield "0\n"
+                await asyncio.sleep(1)
+                continue
 
-            step, count = meta.get("step", 0), meta.get("count", 1)
-
+            step = int(meta.get("step", 0) or 0)
+            count = max(int(meta.get("count", 1) or 1), 1)
             yield f"{(step / count) * 100:.2f}\n"
+
+            # Last PROGRESS update can linger if result was ignored; finish when work is done
+            if step >= count:
+                break
 
             await asyncio.sleep(1)
 

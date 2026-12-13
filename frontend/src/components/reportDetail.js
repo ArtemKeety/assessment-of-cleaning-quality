@@ -140,7 +140,7 @@ class ReportDetails extends React.Component {
                         break;
                     }
 
-                    // ✅ числа просто обновляют прогресс, даже если это 100
+                    // числа обновляют прогресс; 100 само по себе ещё не конец — ждём end
                     const num = Number(line);
                     if (!Number.isNaN(num)) {
                         const p = Math.max(0, Math.min(100, num));

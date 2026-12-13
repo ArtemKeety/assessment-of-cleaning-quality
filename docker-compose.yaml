@@ -1,13 +1,37 @@
+x-backend-env: &backend-env
+  PSQL_HOST: db
+  REDIS_HOST: redis
+  PSQL_URL: postgresql://${PSQL_USER}:${PSQL_PASS}@db/${PSQL_BD_NAME}
+
 services:
+  migrate:
+    build:
+      context: ./backend
+    container_name: migrate
+    command: ["alembic", "upgrade", "head"]
+    env_file:
+      - .env
+    environment:
+      <<: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: "no"
+
   backend:
     build:
       context: ./backend
-    container_name: sii-backend
+    container_name: backend
+    restart: unless-stopped
     command: >
       uvicorn main:app
       --host ${APP_HOST}
       --port ${APP_PORT}
       --workers ${WORKERS}
+      --proxy-headers
+      --forwarded-allow-ips=*
     ports:
       - "${APP_PORT}:${APP_PORT}"
     volumes:
@@ -15,21 +39,21 @@ services:
     env_file:
       - .env
     environment:
-      PSQL_HOST: db
-      REDIS_HOST: redis
-      PSQL_URL: postgresql://${PSQL_USER}:${PSQL_PASS}@db/${PSQL_BD_NAME}
+      <<: *backend-env
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_started
+      migrate:
+        condition: service_completed_successfully
     networks:
       - app-network
 
   celery-worker:
     build:
       context: ./backend
-    container_name: sii-celery
+    container_name: celery-worker
     restart: always
     command:
       [
@@ -51,14 +75,14 @@ services:
     env_file:
       - .env
     environment:
-      PSQL_HOST: db
-      REDIS_HOST: redis
-      PSQL_URL: postgresql://${PSQL_USER}:${PSQL_PASS}@db/${PSQL_BD_NAME}
+      <<: *backend-env
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_started
+      migrate:
+        condition: service_completed_successfully
     networks:
       - app-network
 
@@ -66,18 +90,42 @@ services:
     build:
       context: ./frontend
       args:
-        REACT_APP_BASE_URL: ${REACT_APP_BASE_URL:-http://localhost:8000}
-    container_name: sii-frontend
+        # Same-origin through nginx so rate-limit sees real client IP via X-Forwarded-For
+        REACT_APP_BASE_URL: ${REACT_APP_BASE_URL:-}
+    container_name: frontend
+    restart: unless-stopped
+    volumes:
+      - frontend_static:/out
+    healthcheck:
+      test: ["CMD", "test", "-f", "/out/index.html"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nginx
+    restart: unless-stopped
     ports:
       - "${FRONTEND_PORT:-3000}:80"
+    volumes:
+      - frontend_static:/usr/share/nginx/html:ro
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - backend
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_started
     networks:
       - app-network
 
   redis:
     image: redis:7-alpine
-    container_name: sii-redis
+    container_name: redis
+    restart: unless-stopped
     ports:
       - "${REDIS_PORT}:6379"
     volumes:
@@ -87,7 +135,8 @@ services:
 
   db:
     image: postgres:15-alpine
-    container_name: sii-db
+    container_name: db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${PSQL_BD_NAME}
       POSTGRES_USER: ${PSQL_USER}
@@ -107,6 +156,7 @@ services:
 volumes:
   redis_data:
   postgres_data:
+  frontend_static:
 
 networks:
   app-network:

@@ -14,7 +14,8 @@ from .eq_image import draw_dirt_boxes
     bind=True,
     max_retries=3,
     default_retry_delay=180,
-    ignore_result=True,
+    # Result must be stored: SSE progress watches AsyncResult for SUCCESS.
+    ignore_result=False,
     soft_time_limit=600,
     time_limit=720,
     autoretry_for=(APIError, APIConnectionError, ConnectionError, OSError),

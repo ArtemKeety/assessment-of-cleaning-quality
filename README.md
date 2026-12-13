@@ -63,10 +63,12 @@ npm start
 
 ## Services in compose
 
-| Service         | Role                          |
-|-----------------|-------------------------------|
-| `backend`       | FastAPI / Uvicorn             |
-| `celery-worker` | фоновые AI/image задачи       |
-| `frontend`      | nginx + собранный React       |
-| `db`            | PostgreSQL 15                 |
-| `redis`         | broker/result backend Celery  |
+| Service         | Role                                      |
+|-----------------|-------------------------------------------|
+| `migrate`       | `alembic upgrade head` при старте         |
+| `backend`       | FastAPI / Uvicorn                         |
+| `celery-worker` | фоновые AI/image задачи                   |
+| `frontend`      | сборка React → volume (держится Up)       |
+| `nginx`         | UI + proxy API на :3000                   |
+| `db`            | PostgreSQL 15                             |
+| `redis`         | broker/result backend Celery              |
