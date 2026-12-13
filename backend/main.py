@@ -62,6 +62,7 @@ app.add_middleware(BabelMiddleware, babel_configs=babel_configs)
 app.add_exception_handler(Exception, ErrorHandler.Panic)
 app.add_exception_handler(ConnectionError, ErrorHandler.ConnectionError)
 app.add_exception_handler(CustomHTTPException, ErrorHandler.CustomHTTPException)
+app.add_exception_handler(LimiterException, ErrorHandler.LimiterException)
 app.add_exception_handler(asyncpg.UniqueViolationError, ErrorHandler.UniqueViolationError)
 app.add_exception_handler(RequestValidationError, ErrorHandler.PydenticValidationError)
 

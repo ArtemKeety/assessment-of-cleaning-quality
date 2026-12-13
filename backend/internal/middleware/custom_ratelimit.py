@@ -1,10 +1,10 @@
 from typing import Any
 from fastapi_babel import _
 from .auth import UserIdenty
-from datetime import timedelta
 from dataclasses import dataclass
-from .error import CustomHTTPException
+from .error import LimiterException
 from fastapi import Request, Response
+from datetime import datetime, timedelta
 from fastapi_limiter.depends import RateLimiter
 
 
@@ -12,10 +12,10 @@ from fastapi_limiter.depends import RateLimiter
 class CustomRateLimit:
     count: int
     times: timedelta
+    uniq_prefix: str
 
-    @staticmethod
-    async def __get_user_id(r: Request):
-        return f"user_id:{r.state.user_id}"
+    async def __get_user_id(self, r: Request):
+        return f"{self.uniq_prefix}:user_id:{r.state.user_id}"
 
     async def __call__(self, r: Request, res: Response, user_data: UserIdenty) -> Any:
         limit = RateLimiter(
@@ -27,6 +27,10 @@ class CustomRateLimit:
         await limit(request=r, response=res)
         return user_data
 
-    @staticmethod
-    async def __callback(request: Request, response: Response, pexpire: int):
-        raise CustomHTTPException(status_code=429, detail=_("Too many requests"))
+    async def __callback(self, request: Request, response: Response, pexpire: int):
+        times = (datetime.min + timedelta(milliseconds=pexpire)).time().isoformat(timespec="seconds")
+        message = _("Too many requests:\nlimit of {count} exceeded,\nretry after {times}").format(
+            count=self.count,
+            times=times,
+        )
+        raise LimiterException(detail=message)

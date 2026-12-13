@@ -36,8 +36,14 @@ msgstr "Passwords do not match"
 msgid "Password must contain a special character"
 msgstr "Password must contain a special character"
 
-msgid "Too many requests"
-msgstr "Too many requests"
+msgid ""
+"Too many requests:\n"
+"limit of {count} exceeded,\n"
+"retry after {times}"
+msgstr ""
+"Too many requests:\n"
+"limit of {count} exceeded,\n"
+"retry after {times}"
 
 #: flat
 msgid "Error adding flat"

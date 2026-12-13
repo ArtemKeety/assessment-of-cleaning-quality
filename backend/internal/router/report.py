@@ -14,7 +14,7 @@ router = APIRouter(prefix="/api/v1")
 @router.post(
     "/add",
     response_model=Report,
-    dependencies=[Depends(CustomRateLimit(1, timedelta(minutes=3)))],
+    dependencies=[Depends(CustomRateLimit(1, timedelta(minutes=3), uniq_prefix="report"))],
     summary="Add report",
     description="Create a cleaning quality report for a flat",
 )

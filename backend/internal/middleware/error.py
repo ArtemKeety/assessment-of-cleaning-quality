@@ -11,12 +11,25 @@ class CustomHTTPException(HTTPException):
         super().__init__(status_code, detail)
 
 
+class LimiterException(Exception):
+    def __init__(self, detail=None):
+        self.detail = detail
+        super().__init__(detail)
+
+
 class ErrorHandler:
 
     @staticmethod
     def CustomHTTPException(request: Request, exception: HTTPException):
         return JSONResponse(
             status_code=exception.status_code,
+            content={"message": exception.detail},
+        )
+
+    @staticmethod
+    def LimiterException(request: Request, exception: LimiterException):
+        return JSONResponse(
+            status_code=429,
             content={"message": exception.detail},
         )
 

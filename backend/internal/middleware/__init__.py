@@ -1,4 +1,4 @@
-from .error import CustomHTTPException, ErrorHandler
+from .error import CustomHTTPException, LimiterException, ErrorHandler
 from .logger import LogMiddleware
 from .timeout import TimeoutMiddleware
 from .auth import user_identy, UserIdenty
@@ -12,6 +12,7 @@ from .custom_ratelimit import CustomRateLimit
 
 __all__ = (
     'CustomHTTPException',
+    'LimiterException',
     'ErrorHandler',
     'LogMiddleware',
     'TimeoutMiddleware',

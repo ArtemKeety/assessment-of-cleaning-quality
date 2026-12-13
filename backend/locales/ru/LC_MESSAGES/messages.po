@@ -37,8 +37,14 @@ msgstr "Пароли не совпадают"
 msgid "Password must contain a special character"
 msgstr "Пароль должен содержать спецсимвол"
 
-msgid "Too many requests"
-msgstr "Слишком много запросов"
+msgid ""
+"Too many requests:\n"
+"limit of {count} exceeded,\n"
+"retry after {times}"
+msgstr ""
+"Слишком много запросов:\n"
+"превышен лимит {count},\n"
+"повторите через {times}"
 
 #: flat
 msgid "Error adding flat"
