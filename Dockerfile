@@ -1,7 +1,9 @@
 FROM python:3.12-slim
 
+# OpenCV GUI libs are intentionally not installed:
+# dirt highlights use Pillow + VLM boxes (see tasks/eq_image.py).
 RUN apt-get update && \
-    apt-get install -y \
+    apt-get install -y --no-install-recommends \
     coinor-cbc \
     && rm -rf /var/lib/apt/lists/*
 

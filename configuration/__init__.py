@@ -5,4 +5,12 @@ from .files import FILE_SIZE, FLAT_FILE_PATH, REPORT_FILE_PATH, RAW_REPORT_FILE_
 from .celery import CeleryConfig
 from .user import MAX_COUNT
 from .swagger_credential import SwaggerCredential
+from .ai import (
+    AI_API_KEY,
+    AI_API_BASE,
+    AI_MODEL,
+    AI_MAX_TOKENS,
+    AI_TEMPERATURE,
+    AI_TOP_P,
+)
 
