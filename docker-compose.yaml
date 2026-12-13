@@ -92,6 +92,7 @@ services:
       args:
         # Same-origin through nginx so rate-limit sees real client IP via X-Forwarded-For
         REACT_APP_BASE_URL: ${REACT_APP_BASE_URL:-}
+        REACT_APP_LIFE_TIME: ${LIFE_TIME:-86400}
     container_name: frontend
     restart: unless-stopped
     volumes:

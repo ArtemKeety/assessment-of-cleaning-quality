@@ -16,8 +16,36 @@ import Auth from "./pages/Auth";
 import "./css/loaderFull.css";
 
 const BaseUrl = process.env.REACT_APP_BASE_URL;
+const SESSION_KEY = "session";
 
 axios.defaults.timeout = 10000;
+
+// HttpOnly backend cookie isn't readable by JS — keep Bearer token in localStorage.
+const getStoredSession = () => {
+    try {
+        return localStorage.getItem(SESSION_KEY) || Cookies.get(SESSION_KEY) || "";
+    } catch {
+        return Cookies.get(SESSION_KEY) || "";
+    }
+};
+
+const setStoredSession = (token) => {
+    try {
+        localStorage.setItem(SESSION_KEY, token);
+    } catch {
+        /* ignore quota / private mode */
+    }
+    Cookies.remove(SESSION_KEY, { path: "/" });
+};
+
+const clearStoredSession = () => {
+    try {
+        localStorage.removeItem(SESSION_KEY);
+    } catch {
+        /* ignore */
+    }
+    Cookies.remove(SESSION_KEY, { path: "/" });
+};
 
 const FlatsPage = ({ session }) => {
     const navigate = useNavigate();
@@ -35,7 +63,7 @@ const FlatsPage = ({ session }) => {
 class App extends React.Component {
     constructor(props) {
         super(props);
-        const token = Cookies.get("session");
+        const token = getStoredSession();
 
         this.state = {
             isAuth: false,
@@ -85,7 +113,7 @@ class App extends React.Component {
             (response) => {
                 if (response.headers["authorization"]) {
                     const token = response.headers["authorization"].replace("Bearer ", "");
-                    Cookies.set("session", token, { expires: 1 });
+                    setStoredSession(token);
                     this.setState({ session: token });
                 }
 
@@ -99,8 +127,8 @@ class App extends React.Component {
             },
             (error) => {
                 if (error.response && error.response.status === 401) {
-                    this.setState({ isAuth: false });
-                    Cookies.remove("session");
+                    this.setState({ isAuth: false, session: "" });
+                    clearStoredSession();
                 }
 
                 this.activeRequests = Math.max(0, this.activeRequests - 1);
@@ -133,7 +161,7 @@ class App extends React.Component {
             .catch((error) => {
                 console.log(error);
                 this.setState({ isAuth: false, session: "", isLoading: false });
-                Cookies.remove("session");
+                clearStoredSession();
             });
     }
 
@@ -169,7 +197,7 @@ class App extends React.Component {
                 confirm: data.confirm,
             })
             .then((res) => {
-                Cookies.set("session", res.data.session, { expires: 1 });
+                setStoredSession(res.data.session);
                 this.setState({ isAuth: true, session: res.data.session }, () => {
                     this.props.navigate("/");
                 });
@@ -190,7 +218,7 @@ class App extends React.Component {
                 password: data.password,
             })
             .then((res) => {
-                Cookies.set("session", res.data.session, { expires: 1 });
+                setStoredSession(res.data.session);
                 this.setState({ isAuth: true, session: res.data.session }, () => {
                     this.props.navigate("/");
                 });
@@ -212,7 +240,7 @@ class App extends React.Component {
             )
             .then(() => {
                 this.setState({ isAuth: false, session: "" });
-                Cookies.remove("session");
+                clearStoredSession();
                 this.props.navigate("/login");
             })
             .catch((error) => {
