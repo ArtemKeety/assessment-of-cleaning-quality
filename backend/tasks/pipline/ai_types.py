@@ -1,10 +1,7 @@
-"""Типы и модели данных для AI-оценки чистоты."""
 
-from __future__ import annotations
-
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TypedDict
+from dataclasses import dataclass
 
 type PathLike = str | Path
 

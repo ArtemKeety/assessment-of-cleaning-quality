@@ -1,8 +1,3 @@
-"""Разбор ответа модели: JSON → ModelPayload, боксы, текст комментария."""
-
-from __future__ import annotations
-
-
 import orjson as json
 from typing import Any
 from .ai_types import BoxPayload, DirtBox, ModelPayload

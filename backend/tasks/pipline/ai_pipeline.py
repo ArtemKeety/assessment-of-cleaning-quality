@@ -1,7 +1,3 @@
-"""Пайплайн оценки чистоты: фото → модель → JSON → comment + boxes."""
-
-from __future__ import annotations
-
 from utils import CustomRetry
 from .ai_ask import ask_model
 from .ai_types import CleaningAssessment, PathLike
