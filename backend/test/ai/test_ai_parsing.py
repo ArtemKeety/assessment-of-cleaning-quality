@@ -2,51 +2,61 @@
 
 import pytest
 
-from tasks.pipline.ai_parse import _extract_json, _format_comment, _parse_boxes
+from tasks.pipline.ai_parse import check_missing, format_comment, parse_boxes, parse_json
 from tasks.pipline.ai_types import DirtBox
 
 
-def test_extract_json_from_markdown_fence():
-    raw = """```json
-{"matched": true, "score": 7, "deficiencies": "пыль", "recommendations": "уборка", "boxes": []}
-```"""
-    data = _extract_json(raw)
+_OK = {
+    "matched": True,
+    "score": 7,
+    "deficiencies": "пыль",
+    "recommendations": "уборка",
+    "boxes": [],
+}
+
+
+def test_parse_json_ok():
+    data = parse_json(
+        '{"matched": true, "score": 7, "deficiencies": "пыль", '
+        '"recommendations": "уборка", "boxes": []}'
+    )
     assert data["matched"] is True
     assert data["score"] == 7
 
 
-def test_extract_json_from_noisy_text():
-    raw = (
-        'Вот результат:\n{"matched": false, "score": 0, "deficiencies": "x", '
-        '"recommendations": "y", "boxes": []}\nконец'
-    )
-    data = _extract_json(raw)
-    assert data["matched"] is False
+def test_parse_json_invalid_raises():
+    with pytest.raises(ValueError, match="Invalid JSON"):
+        parse_json("not-json")
 
 
-def test_extract_json_rejects_missing_fields():
-    raw = '{"matched": true, "score": 5}'
+def test_check_missing_ok():
+    assert check_missing(dict(_OK)) == _OK
+
+
+def test_check_missing_rejects_absent_fields():
     with pytest.raises(ValueError, match="missing required fields"):
-        _extract_json(raw)
+        check_missing({"matched": True, "score": 5})
 
 
-def test_parse_boxes_clamps_and_filters_invalid():
-    boxes = _parse_boxes(
-        [
-            {"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4, "label": "пятно"},
-            {"x": 0.9, "y": 0.9, "w": 0.5, "h": 0.5, "label": "обрежется"},
-            {"x": 0.1, "y": 0.1, "w": 0, "h": 0.2},
-            {"bad": True},
-        ]
-    )
-    assert len(boxes) == 2
+def test_parse_boxes_reads_label_and_limits_to_eight():
+    raw = [
+        {"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.4, "label": "пятно"},
+        {"x": 0.5, "y": 0.5, "w": 0.1, "h": 0.1},
+        *[{"x": 0.0, "y": 0.0, "w": 0.05, "h": 0.05, "label": str(i)} for i in range(10)],
+    ]
+    boxes = parse_boxes(raw)
+    assert len(boxes) == 8
     assert boxes[0] == DirtBox(x=0.1, y=0.2, w=0.3, h=0.4, label="пятно")
-    assert boxes[1].x == 0.9
-    assert pytest.approx(boxes[1].w + boxes[1].x) == 1.0
+    assert boxes[1].label == ""
 
 
-def test_format_comment_for_mismatch():
-    text = _format_comment(
+def test_parse_boxes_rejects_incomplete_item():
+    with pytest.raises(ValueError, match="Invalid JSON box"):
+        parse_boxes([{"x": 0.1, "y": 0.2}])
+
+
+def test_format_comment_for_mismatch_forces_score_zero():
+    text = format_comment(
         {
             "matched": False,
             "deficiencies": "несоответствие ракурса",
@@ -60,7 +70,7 @@ def test_format_comment_for_mismatch():
 
 
 def test_format_comment_for_clean_match():
-    text = _format_comment(
+    text = format_comment(
         {
             "matched": True,
             "deficiencies": "не обнаружено",
@@ -73,22 +83,25 @@ def test_format_comment_for_clean_match():
     assert "поддерживайте текущий уровень чистоты" in text
 
 
-def test_format_comment_rejects_missing_score():
-    with pytest.raises(ValueError, match="matched/score"):
-        _format_comment({"matched": True, "deficiencies": "x"})
+def test_format_comment_rejects_bad_score():
+    with pytest.raises(ValueError, match="Invalid score"):
+        format_comment(
+            {
+                "matched": True,
+                "score": "bad",
+                "deficiencies": "x",
+                "recommendations": "y",
+            }
+        )
 
 
-def test_extract_json_repairs_truncated_response():
-    raw = (
-        '{"matched": true, "deficiencies": "пыль на полу", "score": 6, '
-        '"recommendations": "протрите пол", "boxes": ['
-        '{"x": 0.1, "y": 0.2, "w": 0.3, "h": 0.25, "label": "пыль"}, '
-        '{"x": 0.5, "y": 0.5, "w": 0.1, "h": 0.1, "label": "пят'
+def test_format_comment_clamps_score():
+    text = format_comment(
+        {
+            "matched": True,
+            "score": 99,
+            "deficiencies": "x",
+            "recommendations": "y",
+        }
     )
-    data = _extract_json(raw)
-    assert data["matched"] is True
-    assert data["score"] == 6
-    assert data["deficiencies"] == "пыль на полу"
-    assert data["recommendations"] == "протрите пол"
-    assert len(data["boxes"]) >= 1
-    assert data["boxes"][0]["label"] == "пыль"
+    assert "Оценка: 10" in text

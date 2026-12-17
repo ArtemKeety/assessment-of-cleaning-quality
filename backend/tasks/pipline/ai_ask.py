@@ -105,9 +105,9 @@ def image_part(path: PathLike) -> dict[str, Any]:
 
 def mime(path: PathLike) -> str:
     match Path(path).suffix.lower():
-        case "jpg" | "jpeg":
+        case ".jpg" | ".jpeg":
             return "image/jpeg"
-        case "png":
+        case ".png":
             return "image/png"
         case _:
             return "image/jpeg"
