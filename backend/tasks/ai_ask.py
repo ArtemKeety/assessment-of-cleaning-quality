@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import re
 from typing import Any
-
+from httpx import Timeout
 from openai import OpenAI
 
 from configuration import (
@@ -17,10 +17,12 @@ from configuration import (
     AI_TOP_P,
 )
 from utils import encoding_file
+from .ai_types import PathLike
 
 client = OpenAI(
     base_url=AI_API_BASE,
     api_key=AI_API_KEY,
+    timeout=Timeout(15.0, connect=5)
 )
 
 PROMPT = """
@@ -43,7 +45,7 @@ PROMPT = """
 """
 
 
-def ask_model(clear: str, dirty: str) -> str:
+def ask_model(clear: PathLike, dirty: PathLike) -> str:
     """Отправляет эталон и грязное фото в VLM, возвращает JSON-текст."""
     completion = client.chat.completions.create(
         model=AI_MODEL,
@@ -77,17 +79,15 @@ def ask_model(clear: str, dirty: str) -> str:
     return content
 
 
-def _message_text(message: Any) -> str:
-    """JSON из content, иначе из reasoning_content."""
-    for raw in (getattr(message, "content", None), getattr(message, "reasoning_content", None)):
-        if isinstance(raw, str):
-            match = re.search(r"\{[\s\S]*\}", raw)
-            if match:
-                return match.group(0)
-    return ""
+def _message_text(message) -> str:
+    mes = message.content
+    if not isinstance(mes, str):
+        return ""
+    found = re.search(r"\{.*\}", mes, re.DOTALL)
+    return found.group(0) if found else ""
 
 
-def _image_part(path: str) -> dict[str, Any]:
+def _image_part(path: PathLike) -> dict[str, Any]:
     return {
         "type": "image_url",
         "image_url": {
@@ -97,7 +97,7 @@ def _image_part(path: str) -> dict[str, Any]:
     }
 
 
-def _mime(path: str) -> str:
+def _mime(path: PathLike) -> str:
     match os.path.basename(path).split(".")[-1].lower():
         case "jpg" | "jpeg":
             return "image/jpeg"

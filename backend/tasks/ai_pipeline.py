@@ -7,7 +7,7 @@ from openai import APIConnectionError, APIError, APITimeoutError
 from utils import CustomRetry
 from .ai_ask import ask_model
 from .ai_parse import _format_comment, _parse_boxes, parse_json
-from .ai_types import CleaningAssessment
+from .ai_types import CleaningAssessment, PathLike
 
 
 @CustomRetry(
@@ -20,7 +20,7 @@ from .ai_types import CleaningAssessment
     ValueError,
     RuntimeError,
 )
-def assess_cleaning(clear: str, dirty: str) -> CleaningAssessment:
+def assess_cleaning(clear: PathLike, dirty: PathLike) -> CleaningAssessment:
     raw = ask_model(clear, dirty)
     data = parse_json(raw)
     return CleaningAssessment(

@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import json
+
 import re
+import orjson as json
 from typing import Any
 
 from .ai_types import BoxPayload, DirtBox, ModelPayload
@@ -112,10 +113,11 @@ def _format_comment(data: ModelPayload | dict[str, Any]) -> str:
         raise ValueError("Model JSON missing matched/score")
 
     matched = bool(data["matched"])
-    deficiencies = str(data.get("deficiencies") or "").strip()
-    recommendations = str(data.get("recommendations") or "").strip()
+    deficiencies = str(data.get("deficiencies", "")).strip()
+    recommendations = str(data.get("recommendations",  "")).strip()
+    score = data["score"]
     try:
-        score = int(data["score"])
+        score = int(score)
     except (TypeError, ValueError) as exc:
         raise ValueError(f"Invalid score: {data.get('score')!r}") from exc
 

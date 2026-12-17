@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from collections.abc import Sequence
 
 from PIL import Image, ImageDraw, ImageFont
@@ -7,7 +8,7 @@ from configuration import REPORT_FILE_PATH
 from .ai_types import DirtBox
 
 
-def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str:
+def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str | Path:
     """Рисует боксы грязи на фото и сохраняет в static/report."""
     base_name = os.path.basename(dirty_path)
     out_path = os.path.join(REPORT_FILE_PATH, base_name)
