@@ -25,7 +25,7 @@ def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
     count = len(photos)
     self.update_state(state="PROGRESS", meta={"step": 0, "count": count})
 
-    with SyncPsql()() as conn:
+    with SyncPsql() as conn:
         conn.execute(
             "SELECT id FROM report_part WHERE report_id = %s ORDER BY id",
             (report_id,),
@@ -63,7 +63,7 @@ def assess_one_part(
     assessment = assess_cleaning(clear, dirty)
     image_path = draw_dirt_boxes(dirty, assessment.boxes)
 
-    with SyncPsql()() as conn:
+    with SyncPsql() as conn:
         conn.execute(
             """
                 UPDATE report_part SET

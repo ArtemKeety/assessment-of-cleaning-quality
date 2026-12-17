@@ -8,7 +8,7 @@ from customlogger import LOGGER
 
 class SyncPsql:
 
-    __slots__ = ("__conn",)
+    __slots__ = ("__conn", "__cursor")
 
     def __init__(self):
         self.__conn = psycopg2.connect(
@@ -18,19 +18,32 @@ class SyncPsql:
             host=PsqlConfig.host,
             port=PsqlConfig.port,
         )
+        self.__cursor = self.__conn.cursor()
 
-    @contextmanager
-    def __call__(self):
+    @property
+    def cursor(self)-> psycopg2.extensions.cursor:
+        return self.__cursor
+
+    def __enter__(self)-> psycopg2.extensions.cursor:
+        return self.__cursor
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
         try:
-            with self.__conn.cursor() as cursor:
-                yield cursor
-            self.__conn.commit()
-        except Exception as e:
-            LOGGER.error(f"{type(e).__name__}: {e}")
-            self.__conn.rollback()
-            raise
+            if exc_type is None:
+                self.__conn.commit()
+            else:
+                LOGGER.error("%s: %s", exc_type.__name__, exc_val)
+                self.__conn.rollback()
         finally:
+            self.__cursor.close()
             self.__conn.close()
+
+    def close(self):
+        self.__cursor.close()
+        self.__conn.close()
 
     def commit(self):
         self.__conn.commit()
+
+    def rollback(self):
+        self.__conn.rollback()
