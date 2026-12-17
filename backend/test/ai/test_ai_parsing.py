@@ -2,8 +2,8 @@
 
 import pytest
 
-from tasks.ai_parse import _extract_json, _format_comment, _parse_boxes
-from tasks.ai_types import DirtBox
+from tasks.pipline.ai_parse import _extract_json, _format_comment, _parse_boxes
+from tasks.pipline.ai_types import DirtBox
 
 
 def test_extract_json_from_markdown_fence():

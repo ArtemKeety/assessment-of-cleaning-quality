@@ -1,12 +1,8 @@
-import os
-
-from openai import APIConnectionError, APIError
-
 from celery_app import celery_app
-from configuration import FLAT_FILE_PATH, RAW_REPORT_FILE_PATH
 from database.sync_psql import SyncPsql
-from .ai_pipeline import assess_cleaning
-from .eq_image import draw_dirt_boxes
+from openai import APIConnectionError, APIError
+from .pipline import assess_cleaning, draw_dirt_boxes
+from configuration import FLAT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH
 
 
 @celery_app.task(
@@ -35,10 +31,10 @@ def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
         )
 
     for idx, (dirty_photo, clear_photo) in enumerate(photos):
-        dirty = os.path.join(RAW_REPORT_FILE_PATH, dirty_photo)
-        clear = os.path.join(FLAT_FILE_PATH, clear_photo)
+        dirty = RAW_REPORT_FOLDER_PATH / dirty_photo
+        clear = FLAT_FOLDER_PATH / clear_photo
 
-        if not os.path.isfile(clear) or not os.path.isfile(dirty):
+        if not clear.is_file() or not dirty.is_file():
             raise FileNotFoundError(
                 f"Missing photos for report_id={report_id}: clear={clear}, dirty={dirty}"
             )

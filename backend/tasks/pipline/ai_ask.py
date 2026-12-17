@@ -1,13 +1,11 @@
-"""Запрос к VLM: эталон + грязное фото → сырой текст ответа."""
-
-from __future__ import annotations
-
-import os
 import re
 from typing import Any
+from pathlib import Path
 from httpx import Timeout
 from openai import OpenAI
-
+from .ai_types import PathLike
+from utils import encoding_file, CustomRetry
+from openai import APIConnectionError, APIError, APITimeoutError
 from configuration import (
     AI_API_BASE,
     AI_API_KEY,
@@ -16,8 +14,8 @@ from configuration import (
     AI_TEMPERATURE,
     AI_TOP_P,
 )
-from utils import encoding_file
-from .ai_types import PathLike
+
+
 
 client = OpenAI(
     base_url=AI_API_BASE,
@@ -44,7 +42,15 @@ PROMPT = """
 - все поля обязательны; без рассуждений
 """
 
-
+@CustomRetry(
+    5,
+    1,
+    APIError,
+    APIConnectionError,
+    APITimeoutError,
+    ConnectionError,
+    RuntimeError,
+)
 def ask_model(clear: PathLike, dirty: PathLike) -> str:
     """Отправляет эталон и грязное фото в VLM, возвращает JSON-текст."""
     completion = client.chat.completions.create(
@@ -55,9 +61,9 @@ def ask_model(clear: PathLike, dirty: PathLike) -> str:
                 "content": [
                     {"type": "text", "text": PROMPT},
                     {"type": "text", "text": "ФОТО 1 (референс):"},
-                    _image_part(clear),
+                    image_part(clear),
                     {"type": "text", "text": "ФОТО 2 (оценка):"},
-                    _image_part(dirty),
+                    image_part(dirty),
                 ],
             }
         ],
@@ -73,13 +79,13 @@ def ask_model(clear: PathLike, dirty: PathLike) -> str:
     if not completion.choices:
         raise RuntimeError("Empty model response")
 
-    content = _message_text(completion.choices[0].message)
+    content = message_text(completion.choices[0].message)
     if not content:
         raise RuntimeError("Empty model response")
     return content
 
 
-def _message_text(message) -> str:
+def message_text(message) -> str:
     mes = message.content
     if not isinstance(mes, str):
         return ""
@@ -87,18 +93,18 @@ def _message_text(message) -> str:
     return found.group(0) if found else ""
 
 
-def _image_part(path: PathLike) -> dict[str, Any]:
+def image_part(path: PathLike) -> dict[str, Any]:
     return {
         "type": "image_url",
         "image_url": {
-            "url": f"data:{_mime(path)};base64,{encoding_file(path)}",
+            "url": f"data:{mime(path)};base64,{encoding_file(path)}",
             "detail": "auto",
         },
     }
 
 
-def _mime(path: PathLike) -> str:
-    match os.path.basename(path).split(".")[-1].lower():
+def mime(path: PathLike) -> str:
+    match Path(path).suffix.lower():
         case "jpg" | "jpeg":
             return "image/jpeg"
         case "png":

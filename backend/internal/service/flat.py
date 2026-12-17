@@ -5,7 +5,7 @@ from utils import download_files
 from dataclasses import dataclass
 from utils.isolation_lvl import IsolationLvl
 from internal.middleware import CustomHTTPException
-from configuration import FLAT_FILE_PATH, MAX_COUNT
+from configuration import FLAT_FOLDER_PATH, MAX_COUNT
 from internal.shemas import Flat, FullFlat, Pagination
 from internal.repository import Transaction, IRepository
 
@@ -24,7 +24,7 @@ class FlatService:
                     status_code=400,
                 )
 
-            download_task: asyncio.Task = asyncio.create_task(download_files(photos, FLAT_FILE_PATH))
+            download_task: asyncio.Task = asyncio.create_task(download_files(photos, FLAT_FOLDER_PATH))
 
             flat_id = await repo.Flat.add_flat(name, user_id, photos[0])
 

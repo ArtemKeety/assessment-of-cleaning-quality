@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 from tasks import request_from_ai
 from dataclasses import dataclass
 from fastapi import UploadFile, Request
-from configuration import RAW_REPORT_FILE_PATH
+from configuration import RAW_REPORT_FOLDER_PATH
 from internal.middleware import CustomHTTPException
 from internal.repository import Transaction, IRepository
 from internal.shemas import Report, ReportPath, Pagination
@@ -26,7 +26,7 @@ class ReportService:
             if len(clear_photos) != len(dirty_photos):
                 raise CustomHTTPException(status_code=400, detail=_("Photo count does not match"))
 
-            task: asyncio.Task = asyncio.create_task(download_files(dirty_photos, RAW_REPORT_FILE_PATH))
+            task: asyncio.Task = asyncio.create_task(download_files(dirty_photos, RAW_REPORT_FOLDER_PATH))
 
             time = datetime.now().astimezone(ZoneInfo("UTC")).replace(tzinfo=None)
 

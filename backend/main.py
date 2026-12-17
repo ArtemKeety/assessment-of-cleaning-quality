@@ -13,14 +13,14 @@ from fastapi_limiter.depends import RateLimiter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi_babel import Babel, BabelConfigs, BabelMiddleware
-from configuration import TIMEOUT, FLAT_FILE_PATH, REPORT_FILE_PATH, RAW_REPORT_FILE_PATH, WORKERS
+from configuration import TIMEOUT, FLAT_FOLDER_PATH, REPORT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH, WORKERS
 
 
 LOGGER.setLevel(logging.INFO)
 
 
 app = FastAPI(
-    lifespan=LifeSpan(FLAT_FILE_PATH, REPORT_FILE_PATH, RAW_REPORT_FILE_PATH),
+    lifespan=LifeSpan(FLAT_FOLDER_PATH, REPORT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH),
     version="1.4.2",
     title="Оценка домашних дел",
     description="Приложение для помощи в оценке домашних дел",

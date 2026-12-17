@@ -22,19 +22,19 @@ if str(ROOT) not in sys.path:
 from configuration import (  # noqa: E402
     AI_API_BASE,
     AI_MODEL,
-    FLAT_FILE_PATH,
-    RAW_REPORT_FILE_PATH,
-    REPORT_FILE_PATH,
+    FLAT_FOLDER_PATH,
+    RAW_REPORT_FOLDER_PATH,
+    REPORT_FOLDER_PATH,
 )
-from tasks.ai_ask import client  # noqa: E402
-from tasks.ai_pipeline import assess_cleaning  # noqa: E402
-from tasks.eq_image import draw_dirt_boxes  # noqa: E402
+from tasks.pipline.ai_ask import client  # noqa: E402
+from tasks.pipline.ai_pipeline import assess_cleaning  # noqa: E402
+from tasks.pipline.eq_image import draw_dirt_boxes  # noqa: E402
 
 
 def discover_pairs() -> list[tuple[Path, Path]]:
     """Ищет пары clear_* / dirty_* и clear_flat_N / dirty_flat_N."""
-    flat_dir = Path(FLAT_FILE_PATH)
-    raw_dir = Path(RAW_REPORT_FILE_PATH)
+    flat_dir = Path(FLAT_FOLDER_PATH)
+    raw_dir = Path(RAW_REPORT_FOLDER_PATH)
     pairs: list[tuple[Path, Path]] = []
 
     for clear in sorted(flat_dir.glob("clear*.png")):
@@ -57,9 +57,9 @@ def check_config() -> None:
     print("=== config ===")
     print(f"AI_API_BASE = {AI_API_BASE}")
     print(f"AI_MODEL    = {AI_MODEL}")
-    print(f"FLAT        = {FLAT_FILE_PATH}")
-    print(f"RAW         = {RAW_REPORT_FILE_PATH}")
-    print(f"REPORT OUT  = {REPORT_FILE_PATH}")
+    print(f"FLAT        = {FLAT_FOLDER_PATH}")
+    print(f"RAW         = {RAW_REPORT_FOLDER_PATH}")
+    print(f"REPORT OUT  = {REPORT_FOLDER_PATH}")
     print()
 
 
@@ -86,7 +86,7 @@ def run_pair(clear: Path, dirty: Path) -> Path:
 
     assessment = assess_cleaning(str(clear), str(dirty))
     out_name = draw_dirt_boxes(str(dirty), assessment.boxes)
-    out_path = Path(REPORT_FILE_PATH) / out_name
+    out_path = Path(REPORT_FOLDER_PATH) / out_name
 
     print(f"comment: {assessment.comment}")
     print(f"boxes:   {len(assessment.boxes)}")
@@ -116,7 +116,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    os.makedirs(REPORT_FILE_PATH, exist_ok=True)
+    os.makedirs(REPORT_FOLDER_PATH, exist_ok=True)
 
     check_config()
     if not args.skip_ping:
@@ -132,8 +132,8 @@ def main() -> int:
 
     if not pairs:
         print("ERROR: no photo pairs found.")
-        print(f"Put files like clear_flat_1.png in {FLAT_FILE_PATH}")
-        print(f"and dirty_flat_1.png in {RAW_REPORT_FILE_PATH}")
+        print(f"Put files like clear_flat_1.png in {FLAT_FOLDER_PATH}")
+        print(f"and dirty_flat_1.png in {RAW_REPORT_FOLDER_PATH}")
         return 2
 
     if args.limit > 0:
