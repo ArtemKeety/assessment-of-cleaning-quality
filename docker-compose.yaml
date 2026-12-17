@@ -86,6 +86,31 @@ services:
     networks:
       - app-network
 
+  flower:
+    image: mher/flower:2.0
+    container_name: flower
+    restart: unless-stopped
+    command:
+      [
+        "celery",
+        "--broker=redis://redis:6379/${REDIS_DB_NUMBER:-0}",
+        "flower",
+        "--broker-api=redis://redis:6379/${REDIS_DB_NUMBER:-0}",
+        "--address=0.0.0.0",
+        "--port=5555",
+      ]
+    ports:
+      - "${FLOWER_PORT:-5555}:5555"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_started
+      celery-worker:
+        condition: service_started
+    networks:
+      - app-network
+
   frontend:
     build:
       context: ./frontend

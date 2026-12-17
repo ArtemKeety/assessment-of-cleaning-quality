@@ -7,11 +7,11 @@ class CustomRetry:
 
     __slots__ = ('count', 'delay', 'backoff', 'exceptions')
 
-    def __init__(self, count: int, delay: int = 1, *exc: type[Exception], **kwargs):
+    def __init__(self, count: int, delay: int = 1, *exc: type[Exception], backoff:int=2):
         self.count = count
         self.delay = delay
         self.exceptions = exc or (Exception, )
-        self.backoff = kwargs.get('backoff', 2)
+        self.backoff = backoff
 
     def __call__(self, func):
         @wraps(func)

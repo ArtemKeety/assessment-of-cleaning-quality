@@ -1,18 +1,35 @@
-import sys
+
 from pathlib import Path
 from .ai_types import DirtBox
+from functools import lru_cache
 from collections.abc import Sequence
-from PIL import Image, ImageDraw, ImageFont
 from configuration import REPORT_FOLDER_PATH
+from PIL import Image, ImageDraw, ImageFont
+from PIL.ImageFont import FreeTypeFont, ImageFont as PilImageFont
 
 
-_FONT = (
-    r"C:\Windows\Fonts\arialbd.ttf"
-    if sys.platform == "win32"
-    else "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+_FONT_CANDIDATES = (
+    Path(r"C:\Windows\Fonts\arialbd.ttf"),
+    Path(r"C:\Windows\Fonts\arial.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
+    Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"),
 )
 
-_get_font = lambda size=None: ImageFont.truetype(_FONT, size or 14)
+
+@lru_cache(maxsize=1)
+def _get_font(size: int = 14) -> FreeTypeFont | PilImageFont:
+    for path in _FONT_CANDIDATES:
+        if not path.is_file():
+            continue
+        try:
+            return ImageFont.truetype(str(path), size=size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
 
 
 def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str | Path:
@@ -36,7 +53,7 @@ def draw_dirt_boxes(dirty_path: str, boxes: Sequence[DirtBox]) -> str | Path:
             continue
 
         draw.rectangle((x1, y1, x2, y2), outline=(36, 255, 12), width=line_width)
-        if box.label and font is not None:
+        if box.label:
             label = box.label[:40]
             left, top, right, bottom = font.getbbox(label)
             text_h = bottom - top

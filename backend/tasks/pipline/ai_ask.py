@@ -52,7 +52,6 @@ PROMPT = """
     RuntimeError,
 )
 def ask_model(clear: PathLike, dirty: PathLike) -> str:
-    """Отправляет эталон и грязное фото в VLM, возвращает JSON-текст."""
     completion = client.chat.completions.create(
         model=AI_MODEL,
         messages=[

@@ -9,7 +9,7 @@ from .ai_parse import format_comment, parse_boxes, parse_json, check_missing
 
 
 
-@CustomRetry(3, 1, ValueError)
+@CustomRetry(3, 3, ValueError)
 def assess_cleaning(clear: PathLike, dirty: PathLike) -> CleaningAssessment:
     raw = ask_model(clear, dirty)
     data = parse_json(raw)

@@ -39,8 +39,8 @@ def parse_boxes(raw_boxes: list[BoxPayload] | list[dict[str, Any]]) -> list[Dirt
 
 def format_comment(data: ModelPayload | dict[str, Any]) -> str:
     matched = bool(data["matched"])
-    deficiencies = str(data.get("deficiencies", "")).strip()
-    recommendations = str(data.get("recommendations",  "")).strip()
+    deficiencies = str(data["deficiencies"]).strip()
+    recommendations = str(data["recommendations"]).strip()
     score = data["score"]
     try:
         score = int(score)

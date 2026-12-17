@@ -10,5 +10,5 @@ celery_app = Celery(
     backend=_cfg,
     include=['tasks'],
 )
-celery_app.config_from_object(CeleryConfig, namespace='CELERY')
-celery_app.autodiscover_tasks(['tasks'], force=True)
+celery_app.config_from_object(CeleryConfig)
+celery_app.autodiscover_tasks(["tasks"], force=True)

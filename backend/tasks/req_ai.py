@@ -1,7 +1,7 @@
 from celery_app import celery_app
 from database.sync_psql import SyncPsql
-from openai import APIConnectionError, APIError, APITimeoutError
 from .pipline import assess_cleaning, draw_dirt_boxes
+from openai import APIError, APIConnectionError, APITimeoutError
 from configuration import FLAT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH
 
 
@@ -10,9 +10,18 @@ from configuration import FLAT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH
     ignore_result=False,
     soft_time_limit=3600,
     time_limit=3900,
+    max_retries=3,
+    default_retry_delay=60,
+    autoretry_for=(
+            APIError,
+            APIConnectionError,
+            APITimeoutError,
+            ConnectionError,
+            RuntimeError,
+    ),
+    dont_autoretry_for=(FileNotFoundError, ValueError),
 )
 def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
-    """Оркестратор: task_id=report_id, пишет PROGRESS step/count для SSE."""
     count = len(photos)
     self.update_state(state="PROGRESS", meta={"step": 0, "count": count})
 
@@ -30,38 +39,19 @@ def request_from_ai(self, report_id: int, photos: tuple[tuple[str, str], ...]):
         )
 
     for idx, (dirty_photo, clear_photo) in enumerate(photos):
-        assess_one_part.apply(
-            args=(report_id, part_ids[idx], dirty_photo, clear_photo),
-        ).get()
-
+        assess_one_part(report_id, part_ids[idx], dirty_photo, clear_photo)
         self.update_state(
             state="PROGRESS",
             meta={"step": idx + 1, "count": count},
         )
 
 
-@celery_app.task(
-    bind=True,
-    max_retries=3,
-    default_retry_delay=60,
-    soft_time_limit=180,
-    time_limit=240,
-    autoretry_for=(
-        APIError,
-        APIConnectionError,
-        APITimeoutError,
-        ConnectionError,
-        RuntimeError,
-    ),
-    dont_autoretry_for=(FileNotFoundError, ValueError),
-)
 def assess_one_part(
-    self,
     report_id: int,
     part_id: int,
     dirty_photo: str,
     clear_photo: str,
-):
+) -> None:
     dirty = RAW_REPORT_FOLDER_PATH / dirty_photo
     clear = FLAT_FOLDER_PATH / clear_photo
 

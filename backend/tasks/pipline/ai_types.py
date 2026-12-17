@@ -11,8 +11,6 @@ type PathLike = str | Path
 
 
 class BoxPayload(TypedDict, total=False):
-    """Один бокс из ответа модели (координаты 0..1)."""
-
     x: float
     y: float
     w: float
@@ -21,8 +19,6 @@ class BoxPayload(TypedDict, total=False):
 
 
 class ModelPayload(TypedDict, total=False):
-    """Структура JSON, которую ждём от модели."""
-
     matched: bool
     deficiencies: str
     score: int
