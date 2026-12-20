@@ -2,50 +2,24 @@ import React from "react";
 import Aside from "./components/aside";
 import { Routes, Route, Navigate, useNavigate, useMatch } from "react-router-dom";
 import logo from "./image/mr_proper.jpg";
-import "./css/main_img.css";
 import "./css/button.css";
 import axios from "axios";
-import Cookies from "js-cookie";
-import "./css/modal.css";
-import "./css/loader.css";
-import Swal from "sweetalert2";
 import Flats from "./pages/Flats";
 import Reports from "./pages/Reports";
 import FlatDetails from "./pages/FlatDetail";
+import ReportDetails from "./components/reportDetail";
 import Auth from "./pages/Auth";
 import "./css/loaderFull.css";
-
-const BaseUrl = process.env.REACT_APP_BASE_URL;
-const SESSION_KEY = "session";
-
-axios.defaults.timeout = 10000;
-
-// HttpOnly backend cookie isn't readable by JS — keep Bearer token in localStorage.
-const getStoredSession = () => {
-    try {
-        return localStorage.getItem(SESSION_KEY) || Cookies.get(SESSION_KEY) || "";
-    } catch {
-        return Cookies.get(SESSION_KEY) || "";
-    }
-};
-
-const setStoredSession = (token) => {
-    try {
-        localStorage.setItem(SESSION_KEY, token);
-    } catch {
-        /* ignore quota / private mode */
-    }
-    Cookies.remove(SESSION_KEY, { path: "/" });
-};
-
-const clearStoredSession = () => {
-    try {
-        localStorage.removeItem(SESSION_KEY);
-    } catch {
-        /* ignore */
-    }
-    Cookies.remove(SESSION_KEY, { path: "/" });
-};
+import {
+    checkAuth,
+    clearStoredSession,
+    getStoredSession,
+    logout,
+    setStoredSession,
+    signIn,
+    signUp,
+} from "./api";
+import { confirmAction, showError, showSuccess } from "./ui/alerts";
 
 const FlatsPage = ({ session }) => {
     const navigate = useNavigate();
@@ -60,6 +34,19 @@ const FlatsPage = ({ session }) => {
     );
 };
 
+const ReportsPage = ({ session }) => {
+    const navigate = useNavigate();
+    const match = useMatch("/reports/:id");
+    const id = match?.params?.id;
+
+    return (
+        <>
+            <Reports session={session} navigate={navigate} />
+            {id && <ReportDetails key={id} session={session} navigate={navigate} id={id} />}
+        </>
+    );
+};
+
 class App extends React.Component {
     constructor(props) {
         super(props);
@@ -70,7 +57,6 @@ class App extends React.Component {
             session: token || "",
             isLoading: true,
             isLoad: false,
-            error: "",
         };
 
         this.activeRequests = 0;
@@ -151,10 +137,7 @@ class App extends React.Component {
             return;
         }
 
-        axios
-            .get(`${BaseUrl}/user/api/v1/check-auth`, {
-                headers: { Authorization: `Bearer ${token}` },
-            })
+        checkAuth(token)
             .then(() => {
                 this.setState({ isAuth: true, isLoading: false });
             })
@@ -172,51 +155,32 @@ class App extends React.Component {
         if (this.loaderTimeout) clearTimeout(this.loaderTimeout);
     }
 
-    handleLogoutClick = (token) => {
-        Swal.fire({
+    handleLogoutClick = async (token) => {
+        const confirmed = await confirmAction({
             title: "Выход",
             text: "Вы уверены, что хотите выйти?",
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonColor: "#0d9488",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Да, выйти",
-            cancelButtonText: "Отмена",
-        }).then((result) => {
-            if (result.isConfirmed) this.LogoutFunc(token);
+            confirmText: "Да, выйти",
         });
+        if (confirmed) this.LogoutFunc(token);
     };
 
     RegFunc = (data) => {
-        this.setState({ error: "" });
-
-        axios
-            .post(`${BaseUrl}/user/api/v1/sign-up`, {
-                login: data.login,
-                password: data.password,
-                confirm: data.confirm,
-            })
+        signUp(data)
             .then((res) => {
                 setStoredSession(res.data.session);
                 this.setState({ isAuth: true, session: res.data.session }, () => {
                     this.props.navigate("/");
                 });
-                Swal.fire("Успех", "Вы успешно зарегистрировались", "success");
+                showSuccess("Успех", "Вы успешно зарегистрировались");
             })
             .catch((error) => {
                 this.setState({ isAuth: false });
-                Swal.fire({ title: "Ошибка", text: error.response?.data?.message || error.message, icon: "error" });
+                showError(error);
             });
     };
 
     loginFunc = (data) => {
-        this.setState({ error: "" });
-
-        axios
-            .post(`${BaseUrl}/user/api/v1/sign-in`, {
-                login: data.login,
-                password: data.password,
-            })
+        signIn(data)
             .then((res) => {
                 setStoredSession(res.data.session);
                 this.setState({ isAuth: true, session: res.data.session }, () => {
@@ -225,26 +189,19 @@ class App extends React.Component {
             })
             .catch((error) => {
                 this.setState({ isAuth: false });
-                Swal.fire({ title: "Ошибка", text: error.response?.data?.message || error.message, icon: "error" });
+                showError(error);
             });
     };
 
     LogoutFunc = (token) => {
-        this.setState({ error: "" });
-
-        axios
-            .post(
-                `${BaseUrl}/user/api/v1/logout`,
-                {},
-                { headers: { Authorization: `Bearer ${token}` } }
-            )
+        logout(token)
             .then(() => {
                 this.setState({ isAuth: false, session: "" });
                 clearStoredSession();
                 this.props.navigate("/login");
             })
             .catch((error) => {
-                Swal.fire({ title: "Ошибка", text: error.response?.data?.message || error.message, icon: "error" });
+                showError(error);
             });
     };
 
@@ -331,7 +288,7 @@ class App extends React.Component {
                             }
                         />
                         <Route path="/flats/*" element={<FlatsPage session={this.state.session} />} />
-                        <Route path="/reports" element={<Reports session={this.state.session} />} />
+                        <Route path="/reports/*" element={<ReportsPage session={this.state.session} />} />
                         <Route path="/login" element={<Navigate to="/" replace />} />
                         <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>

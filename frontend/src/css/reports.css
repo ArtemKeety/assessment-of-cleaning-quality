@@ -76,23 +76,20 @@
     cursor: not-allowed;
 }
 
-.reports-list,
-.users {
+.reports-list {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 18px;
 }
 
 @media (max-width: 1100px) {
-    .reports-list,
-    .users {
+    .reports-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 640px) {
-    .reports-list,
-    .users {
+    .reports-list {
         grid-template-columns: 1fr;
     }
 

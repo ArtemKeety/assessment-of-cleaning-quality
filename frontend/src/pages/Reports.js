@@ -1,19 +1,12 @@
 import React from "react";
-import axios from "axios";
 import Report from "../components/report";
 import "../css/reports.css";
-import "../css/loaderFull.css";
-
-const BaseUrl = process.env.REACT_APP_BASE_URL;
+import { getReports } from "../api";
 
 class Reports extends React.Component {
     constructor(props) {
         super(props);
-
-        const token = props.session || "";
-
         this.state = {
-            session: token || "",
             reports: [],
             dateFrom: "",
             dateTo: "",
@@ -33,10 +26,7 @@ class Reports extends React.Component {
     }
 
     fetchReports = (token) => {
-        axios
-            .get(`${BaseUrl}/report/api/v1/all`, {
-                headers: { Authorization: `Bearer ${token}` },
-            })
+        getReports(token)
             .then((res) => {
                 this.setState({ reports: res.data || [] });
             })
@@ -60,14 +50,12 @@ class Reports extends React.Component {
             return true;
         });
 
-        // сначала новые
         filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
         return filtered;
     };
 
     render() {
         const { dateFrom, dateTo } = this.state;
-        const { session } = this.props
         const filtered = this.getFilteredReports();
 
         return (
@@ -122,7 +110,11 @@ class Reports extends React.Component {
                     )}
 
                     {filtered.map((report) => (
-                        <Report key={report.id} report={report} session={session} />
+                        <Report
+                            key={report.id}
+                            report={report}
+                            onDetail={() => this.props.navigate(`/reports/${report.id}`)}
+                        />
                     ))}
                 </div>
             </div>

@@ -309,8 +309,7 @@ body.modal-open {
 }
 
 body.modal-open .flat-card:hover,
-body.modal-open .report-card:hover,
-body.modal-open .user:hover {
+body.modal-open .report-card:hover {
     transform: none;
 }
 

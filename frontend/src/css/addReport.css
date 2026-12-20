@@ -4,8 +4,6 @@
     --report-border: 1px solid #e2e8f0;
 }
 
-/* Sizing lives on .modal-sheet--wide in flatDetails.css — do not redeclare .flatdetails-modal width here */
-
 .report-body {
     display: flex;
     flex-direction: column;

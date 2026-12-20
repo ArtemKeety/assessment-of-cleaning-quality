@@ -3,28 +3,18 @@ import { BsFillPatchPlusFill } from "react-icons/bs";
 import Button from "../components/button";
 import AddFlat from "../components/addflat";
 import ModalPortal from "../components/ModalPortal";
-import '../css/addflat.css';
-import '../css/flatDetails.css';
-import '../css/loaderFull.css'
-import axios from "axios";
+import "../css/flatDetails.css";
 import Flat from "../components/flat";
-import Swal from "sweetalert2";
-
-const BaseUrl = process.env.REACT_APP_BASE_URL;
-
+import { addFlat, getFlats } from "../api";
+import { confirmAction, showError, showSuccess } from "../ui/alerts";
 
 class Flats extends React.Component {
     constructor(props) {
         super(props);
-
-        const token = props.session || "";
-
         this.state = {
             showAddModal: false,
-            session: token || "",
             flats: [],
         };
-
     }
 
     componentDidMount() {
@@ -39,67 +29,48 @@ class Flats extends React.Component {
         }
     }
 
-    // Запрос квартир с сервера
     fetchFlats = (token) => {
-
-        axios.get(`${BaseUrl}/flat/api/v1/all`, {
-            headers: {
-                Authorization: `Bearer ${token}`
-            }
-        })
+        getFlats(token)
             .then((res) => {
                 const flats = res.data || [];
                 this.setState({ flats });
             })
             .catch((error) => {
-                console.error('Ошибка при получении квартир:', error);
-            })
-    }
+                console.error("Ошибка при получении квартир:", error);
+            });
+    };
 
     openModal = () => this.setState({ showAddModal: true });
     closeModal = () => this.setState({ showAddModal: false });
 
-    handleAddFlat = (formData) => {
-        Swal.fire({
+    handleAddFlat = async (formData) => {
+        const confirmed = await confirmAction({
             text: "Вы уверены, что хотите добавить квартиру?",
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#0d9488',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Да, добавить',
-            cancelButtonText: 'Отмена'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                this.reqAddFlat(formData);
-            }
+            confirmText: "Да, добавить",
         });
-    }
+        if (confirmed) this.reqAddFlat(formData);
+    };
 
     reqAddFlat = (formData) => {
         const { session } = this.props;
-        axios.post(`${BaseUrl}/flat/api/v1/add`, formData, {
-            headers: {
-                'Authorization': `Bearer ${session}`
-            }
-        }).then(res => {
-            // Создаем новую квартиру
-            const newFlat = {
-                id: res.data.id,
-                name: res.data.name,
-                preview: res.data.preview
-            };
+        addFlat(formData, session)
+            .then((res) => {
+                const newFlat = {
+                    id: res.data.id,
+                    name: res.data.name,
+                    preview: res.data.preview,
+                };
 
-            // Обновляем состояние
-            const updatedFlats = [...this.state.flats, newFlat];
-            this.setState({ flats: updatedFlats });
-            Swal.fire("Успех", "Квартира успешно добавлена.", "success");
-            this.closeModal();
-        }).catch(error => {
-            console.error('Ошибка при добавлении:', error);
-            Swal.fire({ title: "Ошибка", text: error.response?.data?.message || error.message, icon: "error" });
-        });
-    }
-
+                const updatedFlats = [...this.state.flats, newFlat];
+                this.setState({ flats: updatedFlats });
+                showSuccess("Успех", "Квартира успешно добавлена.");
+                this.closeModal();
+            })
+            .catch((error) => {
+                console.error("Ошибка при добавлении:", error);
+                showError(error);
+            });
+    };
 
     render() {
         return (
@@ -141,12 +112,13 @@ class Flats extends React.Component {
                 )}
 
                 <div className="flats-list">
-                    {this.state.flats.map(flat => (
+                    {this.state.flats.map((flat) => (
                         <Flat
                             key={flat.id}
                             flat={flat}
                             onDetail={() => this.props.navigate(`/flats/${flat.id}`)}
                             session={this.props.session}
+                            navigate={this.props.navigate}
                         />
                     ))}
 

@@ -1,19 +1,16 @@
-import axios from "axios";
 import React from "react";
-import Swal from "sweetalert2";
 import "../css/addReport.css";
 import ModalPortal from "./ModalPortal";
-
-const BaseUrl = process.env.REACT_APP_BASE_URL;
+import { addReport, getFlatDetails, photoUrl } from "../api";
+import { confirmAction, showError, showSuccess, showWarning } from "../ui/alerts";
 
 class AddReport extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
-            session: this.props.session,
             flat_id: this.props.id,
             details: [],
-            reportPhotos: {}, // { [detailId]: { file, preview } | null }
+            reportPhotos: {},
             resetCounter: 0,
         };
     }
@@ -31,9 +28,7 @@ class AddReport extends React.Component {
     }
 
     fetchFlatDetails = (token) => {
-        axios.get(`${BaseUrl}/flat/api/v1/${this.state.flat_id}`, {
-            headers: { Authorization: `Bearer ${token}` },
-        })
+        getFlatDetails(this.state.flat_id, token)
             .then((res) => {
                 const details = res.data || [];
                 this.setState({ details });
@@ -47,39 +42,16 @@ class AddReport extends React.Component {
                 });
             })
             .catch((error) => {
-                Swal.fire(error.response?.data?.message || error.message);
+                showError(error);
             });
     };
 
-    buildPhotoUrl = (path) => {
-        if (!path) return null;
-        return `${BaseUrl.replace(/\/$/, "")}/static/flat/${String(path).replace(/^\//, "")}`;
-    };
-
-    areAllPhotosFilled = () => {
-        const { details, reportPhotos } = this.state;
-
-        if (!details || details.length === 0) return false;
-
-        return details.every((d) => {
-            const v = reportPhotos?.[d.id];
-            return v && v.file;
-        });
-    };
-
-
-    handleAddClick = () => {
-        Swal.fire({
+    handleAddClick = async () => {
+        const confirmed = await confirmAction({
             text: "Вы уверены, что хотите создать отчёт?",
-            icon: "question",
-            showCancelButton: true,
-            confirmButtonColor: "#4cd630ff",
-            cancelButtonColor: "#d33",
-            confirmButtonText: "Да, создать",
-            cancelButtonText: "Отмена",
-        }).then((result) => {
-            if (result.isConfirmed) this.handleCreateReport();
+            confirmText: "Да, создать",
         });
+        if (confirmed) this.handleCreateReport();
     };
 
     handleFileUpload = (detailId, file) => {
@@ -105,22 +77,18 @@ class AddReport extends React.Component {
             .filter(Boolean);
 
         if (!flat_id) {
-            Swal.fire("Ошибка", "Не указан ID квартиры.", "error");
+            showError("Не указан ID квартиры.");
             return;
         }
 
         if (files.length === 0) {
-            Swal.fire("Внимание", "Выберите фотографии.", "warning");
+            showWarning("Выберите фотографии.");
             return;
         }
 
         const missing = details.filter((d) => !reportPhotos?.[d.id]?.file);
         if (missing.length > 0) {
-            Swal.fire(
-                "Внимание",
-                `Заполните фотографии для всех позиций (${missing.length} не хватает).`,
-                "warning"
-            );
+            showWarning(`Заполните фотографии для всех позиций (${missing.length} не хватает).`);
             return;
         }
 
@@ -128,12 +96,9 @@ class AddReport extends React.Component {
         formData.append("flat_id", flat_id);
         files.forEach((file) => formData.append("photos", file));
 
-        axios
-            .post(`${BaseUrl}/report/api/v1/add`, formData, {
-                headers: { Authorization: `Bearer ${session}` },
-            })
+        addReport(formData, session)
             .then(async (res) => {
-                await Swal.fire("Успех", "Отчёт успешно создан.", "success");
+                await showSuccess("Успех", "Отчёт успешно создан.");
                 Object.values(this.state.reportPhotos).forEach((v) => {
                     if (v?.preview) URL.revokeObjectURL(v.preview);
                 });
@@ -144,10 +109,20 @@ class AddReport extends React.Component {
                 }));
 
                 onClose?.();
+
+                const reportId = res.data?.id;
+                if (reportId && typeof this.props.navigate === "function") {
+                    this.props.navigate(`/reports/${reportId}`);
+                    return;
+                }
+
+                if (typeof this.props.navigate === "function") {
+                    this.props.navigate("/reports");
+                }
             })
             .catch((error) => {
                 console.error(error);
-                Swal.fire({ title: "Ошибка", text: error.response?.data?.message || error.message, icon: "error" });
+                showError(error);
             });
     };
 
@@ -177,7 +152,7 @@ class AddReport extends React.Component {
                             )}
 
                             {details.map((detail) => {
-                                const url = this.buildPhotoUrl(detail.path);
+                                const url = photoUrl("flat", detail.path);
                                 const uploaded = reportPhotos[detail.id];
 
                                 return (

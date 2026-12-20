@@ -1,19 +1,16 @@
 import React from "react";
-import SmartImage from "./static_image";
 import "../css/flat.css";
 import Button from "./button";
-import { IoInformationCircleOutline } from "react-icons/io5";
 import { FaRegFileAlt } from "react-icons/fa";
-import AddReport from "./addReport"
-
-const BaseUrl = process.env.REACT_APP_BASE_URL;
+import AddReport from "./addReport";
+import MediaCard from "./MediaCard";
+import { photoUrl } from "../api";
 
 class Flat extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
             showReport: false,
-            session: this.props.session,
         };
     }
 
@@ -27,55 +24,38 @@ class Flat extends React.Component {
 
     render() {
         const p = this.props.flat || {};
-        const preview = p.preview
-            ? `${BaseUrl.replace(/\/$/, "")}/static/flat/${String(p.preview).replace(/^\//, "")}`
-            : null;
-
+        const preview = photoUrl("flat", p.preview);
         const { onDetail } = this.props;
         const { showReport } = this.state;
 
         return (
-            <div className="flat-card">
-                {preview ? (
-                    <div className="flat-photos">
-                        <div className="flat-photo-item">
-                            <SmartImage
-                                src={preview}
-                                alt={p.name || "preview"}
-                                className="custom-image"
-                            />
-                        </div>
-                    </div>
-                ) : (
-                    <div className="flat-no-preview">Нет превью</div>
-                )}
-
-                <h1 title={p.name}>{p.name}</h1>
-
-                <div className="flat-actions">
-                    <Button
-                        className="flat-btn"
-                        buttonName="Детали"
-                        func={onDetail}
-                        icon={<IoInformationCircleOutline />}
-                    />
-
-                    <Button
-                        className="flat-btn"
-                        buttonName="Отчёт"
-                        func={this.handleOpenReport}
-                        icon={<FaRegFileAlt />}
-                    />
-                </div>
+            <>
+                <MediaCard
+                    className="flat-card"
+                    previewUrl={preview}
+                    previewAlt={p.name || "preview"}
+                    onDetail={onDetail}
+                    extraActions={
+                        <Button
+                            className="flat-btn"
+                            buttonName="Отчёт"
+                            func={this.handleOpenReport}
+                            icon={<FaRegFileAlt />}
+                        />
+                    }
+                >
+                    <h1 title={p.name}>{p.name}</h1>
+                </MediaCard>
 
                 {showReport && (
                     <AddReport
                         id={p.id}
                         session={this.props.session}
+                        navigate={this.props.navigate}
                         onClose={this.handleCloseReport}
                     />
                 )}
-            </div>
+            </>
         );
     }
 }

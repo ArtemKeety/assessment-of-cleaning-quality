@@ -1,14 +1,14 @@
 import React from "react";
-import '../css/addflat.css';
-import Swal from "sweetalert2";
+import "../css/addflat.css";
+import { showWarning } from "../ui/alerts";
 
 class AddFlat extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
             name: "",
-            photos: [] // each item: { file: File, url: objectURL }
-        }
+            photos: [],
+        };
         this.fileInputRef = React.createRef();
     }
 
@@ -16,13 +16,13 @@ class AddFlat extends React.Component {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
 
-        const items = files.map(f => ({ file: f, url: URL.createObjectURL(f) }));
-        this.setState(prev => ({ photos: prev.photos.concat(items) }));
+        const items = files.map((f) => ({ file: f, url: URL.createObjectURL(f) }));
+        this.setState((prev) => ({ photos: prev.photos.concat(items) }));
         e.target.value = null;
-    }
+    };
 
     removePhoto = (index) => {
-        this.setState(prev => {
+        this.setState((prev) => {
             const photos = prev.photos.slice();
             const removed = photos.splice(index, 1)[0];
             if (removed && removed.url) {
@@ -30,10 +30,10 @@ class AddFlat extends React.Component {
             }
             return { photos };
         });
-    }
+    };
 
     componentWillUnmount() {
-        this.state.photos.forEach(p => p.url && URL.revokeObjectURL(p.url));
+        this.state.photos.forEach((p) => p.url && URL.revokeObjectURL(p.url));
     }
 
     handleSubmit = (e) => {
@@ -42,28 +42,28 @@ class AddFlat extends React.Component {
 
         if (this.props.onAdd && photos.length > 0 && name.trim().length > 0) {
             const fd = new FormData();
-            fd.append('name', name);
-            photos.forEach((p, i) => fd.append('photos', p.file));
+            fd.append("name", name);
+            photos.forEach((p) => fd.append("photos", p.file));
             this.props.onAdd(fd);
             this.clearForm();
             return;
         }
-        Swal.fire({ title: "Ошибка", text: 'Пожалуйста, добавьте фотографии и введите название.', icon: "warning" });
-    }
+        showWarning("Пожалуйста, добавьте фотографии и введите название.", "Ошибка");
+    };
 
     clearForm = () => {
-        this.state.photos.forEach(p => p.url && URL.revokeObjectURL(p.url));
-        this.setState({ name: '', photos: [] });
+        this.state.photos.forEach((p) => p.url && URL.revokeObjectURL(p.url));
+        this.setState({ name: "", photos: [] });
         if (this.fileInputRef.current) {
-            this.fileInputRef.current.value = '';
+            this.fileInputRef.current.value = "";
         }
-    }
+    };
 
     openFileDialog = () => {
         if (this.fileInputRef.current) {
             this.fileInputRef.current.click();
         }
-    }
+    };
 
     render() {
         return (
@@ -81,7 +81,7 @@ class AddFlat extends React.Component {
                     accept="image/*"
                     multiple
                     onChange={this.handleFiles}
-                    style={{ display: 'none' }}
+                    style={{ display: "none" }}
                 />
                 <button type="button" onClick={this.openFileDialog} className="button file-upload-btn">Выбрать фотографии</button>
 
@@ -101,6 +101,5 @@ class AddFlat extends React.Component {
         );
     }
 }
-
 
 export default AddFlat;
