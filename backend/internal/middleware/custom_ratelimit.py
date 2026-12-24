@@ -1,11 +1,13 @@
-from typing import Any
 from fastapi_babel import _
 from .auth import UserIdenty
+from ..models import UserData
 from dataclasses import dataclass
 from .error import LimiterException
 from fastapi import Request, Response
 from datetime import datetime, timedelta
 from fastapi_limiter.depends import RateLimiter
+
+
 
 
 @dataclass(slots=True, frozen=True)
@@ -17,7 +19,7 @@ class CustomRateLimit:
     async def __get_user_id(self, r: Request):
         return f"{self.uniq_prefix}:user_id:{r.state.user_id}"
 
-    async def __call__(self, r: Request, res: Response, user_data: UserIdenty) -> Any:
+    async def __call__(self, r: Request, res: Response, user_data: UserIdenty) -> UserData:
         limit = RateLimiter(
             times=self.count,
             seconds=int(self.times.total_seconds()),

@@ -1,12 +1,13 @@
 from fastapi_babel import _
+from typing import Annotated
 from database import RedisSession
-from typing import Annotated, Any
 from secrets import compare_digest
 from .error import CustomHTTPException
 from fastapi import Request, Depends, Response
 from configuration import LIFE_TIME, HTTP_ONLY, SECURE_CONNECTION
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from ..models import UserData
 
 secure = HTTPBearer(auto_error=False)
 
@@ -27,13 +28,18 @@ async def user_identy(
 
     redis: RedisSession = request.app.state.redis_pool
 
-    if not (data := await redis.get(session)):
+    data = await redis.get_client_data(session)
+    if data is None:
         raise CustomHTTPException(status_code=401, detail=_("Session expired"))
 
-    if not compare_digest(request.headers.get("User-Agent"), data.get("User-Agent")):
+    cur_agent = request.headers.get("User-Agent")
+    if cur_agent is None:
+        raise CustomHTTPException(status_code=401, detail=_("User-Agent header missing"))
+
+    if not compare_digest(cur_agent, data["agent"]):
         raise CustomHTTPException(status_code=401, detail=_("User-Agent does not match"))
 
-    data.update({"session": session})
+    data["session"] = session
 
     await redis.new_expire(session)
 
@@ -46,11 +52,11 @@ async def user_identy(
         secure=SECURE_CONNECTION,
     )
 
-    request.state.user_id = data.get("user_id")
+    request.state.user_id = data["id"]
 
     return data
 
-UserIdenty = Annotated[dict[str, Any],  Depends(user_identy)]
+UserIdenty = Annotated[UserData,  Depends(user_identy)]
 
 
 

@@ -1,13 +1,11 @@
 import orjson
-
-
 import redis.asyncio as redis
 from customlogger import LOGGER
+from internal.models import UserData
 from fastapi import Request, Depends
-from redis.asyncio.client import Pipeline
-from contextlib import asynccontextmanager
+from typing import Optional, Annotated, Self
 from configuration import LIFE_TIME, RedisConfig
-from typing import Optional, Any, AsyncGenerator, Annotated, Self
+
 
 
 class RedisDb:
@@ -23,6 +21,10 @@ class RedisDb:
             max_connections=config.max_connections,
         )
 
+    @property
+    def client(self)-> redis.Redis:
+        return self.__client
+
     async def __aenter__(self) -> Self:
         await self.ping()
         return self
@@ -30,7 +32,7 @@ class RedisDb:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.disconnect()
 
-    async def add(self, key: str, value: dict, exp: int = LIFE_TIME):
+    async def add_client_data(self, key: str, value: UserData, exp: int = LIFE_TIME):
         await self.__client.set(key, orjson.dumps(value), ex=exp)
 
     async def new_expire(self, key: str, exp: int = LIFE_TIME):
@@ -39,10 +41,11 @@ class RedisDb:
     async def delete(self, key: str):
         await self.__client.delete(key)
 
-    async def get(self, key: str) -> Optional[dict]:
-        if res := await self.__client.get(key):
-            return orjson.loads(res)
-        return None
+    async def get_client_data(self, key: str) -> Optional[UserData]:
+        res = await self.__client.get(key)
+        if res is None:
+            return None
+        return orjson.loads(res)
 
     async def ping(self):
         res = await self.__client.ping()

@@ -1,7 +1,7 @@
 from database import RedisSession
+from fastapi import APIRouter, Response
+from internal.middleware import UserIdenty
 from .dependecies import LayerDep, UserAgent
-from fastapi import APIRouter, Response, Depends
-from internal.middleware import UserIdenty, user_identy
 from internal.shemas import UserRegister, UserLogin, Session
 from configuration import LIFE_TIME, HTTP_ONLY, SECURE_CONNECTION
 
@@ -89,15 +89,17 @@ async def delete(
 ):
     await redis.delete(user_data.get('session'))
     res.delete_cookie('session')
-    return await service.User.del_user(user_data.get('user_id'))
+    return await service.User.del_user(user_data['id'])
 
 
 @router.get(
     "/check-auth",
-    dependencies=[Depends(user_identy)],
     include_in_schema=False,
     summary="Check auth",
     description="Verify that the current session is valid",
 )
-async def check_auth():
-    return {"message": "success"}
+async def check_auth(user_data: UserIdenty):
+    return {
+        "message": "success",
+        "id": user_data['id'],
+    }

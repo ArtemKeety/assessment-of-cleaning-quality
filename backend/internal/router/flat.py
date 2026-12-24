@@ -1,11 +1,10 @@
-from typing import Any
 from datetime import timedelta
 
 from .dependecies import LayerDep, Photos
 from fastapi import APIRouter, Form, Query, Depends
 from internal.shemas import Flat, FullFlat, Pagination
 from internal.middleware import user_identy, UserIdenty, CustomRateLimit
-
+from ..models import UserData
 
 router = APIRouter(prefix="/api/v1")
 
@@ -19,10 +18,10 @@ router = APIRouter(prefix="/api/v1")
 async def add_flat(
         photos: Photos,
         service: LayerDep,
-        user_data: dict[str, Any] = Depends(CustomRateLimit(2, timedelta(minutes=1), uniq_prefix="flat")),
+        user_data: UserData = Depends(CustomRateLimit(2, timedelta(minutes=1), uniq_prefix="flat")),
         name: str = Form(),
 ):
-    return await service.Flat.add(name, user_data.get('user_id'), photos)
+    return await service.Flat.add(name, user_data['id'], photos)
 
 
 @router.get(
@@ -32,7 +31,7 @@ async def add_flat(
     description="Get paginated list of flats for the current user",
 )
 async def get_flats(user_data: UserIdenty, service: LayerDep, pages: Pagination = Query()):
-    return await service.Flat.all(user_data.get('user_id'), pages)
+    return await service.Flat.all(user_data['id'], pages)
 
 
 @router.get(

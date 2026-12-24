@@ -33,7 +33,7 @@ async def add(
     description="Get all reports for the current user",
 )
 async def reports(user_data: UserIdenty, service: LayerDep, pages: Pagination = Query()):
-    return await service.Report.get_reports(user_data.get("user_id"), pages)
+    return await service.Report.get_reports(user_data['id'], pages)
 
 
 @router.get(
