@@ -7,7 +7,7 @@ from fastapi import Request, Depends
 from redis.asyncio.client import Pipeline
 from contextlib import asynccontextmanager
 from configuration import LIFE_TIME, RedisConfig
-from typing import Optional, Any, AsyncGenerator, Annotated
+from typing import Optional, Any, AsyncGenerator, Annotated, Self
 
 
 class RedisDb:
@@ -22,6 +22,13 @@ class RedisDb:
             decode_responses=config.decode_responses,
             max_connections=config.max_connections,
         )
+
+    async def __aenter__(self) -> Self:
+        await self.ping()
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.disconnect()
 
     async def add(self, key: str, value: dict, exp: int = LIFE_TIME):
         await self.__client.set(key, orjson.dumps(value), ex=exp)
@@ -49,10 +56,6 @@ class RedisDb:
     async def from_request_conn(request: Request) -> 'RedisDb':
         return request.app.state.redis_pool
 
-    @asynccontextmanager
-    async def pipe_line(self, transaction: bool=False)-> AsyncGenerator[Pipeline, Any]:
-        async with self.__client.pipeline(transaction=transaction) as pipe:
-            yield pipe
 
 
 RedisSession = Annotated[RedisDb, Depends(RedisDb.from_request_conn)]

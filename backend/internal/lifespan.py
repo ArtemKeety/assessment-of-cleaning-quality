@@ -13,10 +13,12 @@ from internal.middleware import user_address
 
 class LifeSpan:
 
-    __slots__ = ("__paths", )
+    __slots__ = ("__paths", "__db_conf", "__redis_config")
 
-    def __init__(self, *path: str):
+    def __init__(self, *path: str, redis_config: RedisConfig, db_config: PsqlConfig):
         self.__paths = path
+        self.__db_conf = db_config
+        self.__redis_config = redis_config
 
 
     def __create_folder(self):
@@ -24,28 +26,24 @@ class LifeSpan:
             os.makedirs(path, exist_ok=True)
 
 
-    async def __startup(self, app: FastAPI):
-        self.__create_folder()
-        LOGGER.warning("Starting lifespan")
-        app.state.db_pool = await DataBase.ainit(PsqlConfig())
-        redis_config = RedisConfig()
-        app.state.redis_pool = RedisDb(redis_config)
-        await app.state.redis_pool.ping()
-        await FastAPILimiter.init(redis.from_url(str(redis_config), encoding="utf-8"), identifier=user_address)
-
-
-    @staticmethod
-    async def __shutdown(app: FastAPI):
-        await app.state.db_pool.disconnect()
-        await app.state.redis_pool.disconnect()
-        await FastAPILimiter.close()
-        LOGGER.warning("Ending lifespan")
-
-
     @asynccontextmanager
     async def __call__(self, app: FastAPI):
-        await self.__startup(app)
-        yield
-        await self.__shutdown(app)
+        self.__create_folder()
+        LOGGER.warning("Starting lifespan")
+        async with (
+            DataBase(self.__db_conf) as db,
+            RedisDb(self.__redis_config) as redisDb,
+        ):
+            app.state.db_pool = db
+            app.state.redis_pool = redisDb
+            await FastAPILimiter.init(
+                redis.from_url(str(self.__redis_config), encoding="utf-8"),
+                identifier=user_address
+            )
+            try:
+                yield
+            finally:
+                await FastAPILimiter.close()
+                LOGGER.warning("Ending lifespan")
 
 

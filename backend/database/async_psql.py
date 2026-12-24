@@ -22,6 +22,18 @@ class DataBase:
             min_size=config.min_size,
         )
 
+    async def __aenter__(self) -> Self:
+        try:
+            await self.__pool
+        except BaseException as exc:
+            await self.__pool.close()
+            raise RuntimeError("Error with connect to db") from exc
+        LOGGER.info("Connected to database")
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.__pool.close()
+
     @classmethod
     async def ainit(cls, config: PsqlConfig) -> Self:
         obj = cls(config)
