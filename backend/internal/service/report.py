@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from fastapi import UploadFile, Request
 from configuration import RAW_REPORT_FOLDER_PATH
 from internal.middleware import CustomHTTPException
-from internal.repository import Transaction, IRepository
+from internal.repository import TxManager, IRepository
 from internal.shemas import Report, ReportPath, Pagination
 from utils import download_files, TaskCondition, get_status
 
@@ -15,12 +15,11 @@ from utils import download_files, TaskCondition, get_status
 
 @dataclass(slots=True, frozen=True, init=True)
 class ReportService:
+    Tx: TxManager
     repository: IRepository
 
     async def add(self, flat_id: int, dirty_photos: list[UploadFile]) -> Report:
-
-        async with Transaction(self.repository) as repo:
-
+        async with self.Tx.begin() as repo:
             clear_photos = await repo.Flat.get_id(flat_id)
 
             if len(clear_photos) != len(dirty_photos):

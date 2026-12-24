@@ -7,16 +7,16 @@ from utils.isolation_lvl import IsolationLvl
 from internal.middleware import CustomHTTPException
 from configuration import FLAT_FOLDER_PATH, MAX_COUNT
 from internal.shemas import Flat, FullFlat, Pagination
-from internal.repository import Transaction, IRepository
+from internal.repository import TxManager, IRepository
 
 
 @dataclass(init=True, slots=True, frozen=True)
 class FlatService:
+    Tx: TxManager
     repository: IRepository
 
     async def add(self, name: str, user_id: int, photos: list[UploadFile]) -> Flat:
-
-        async with Transaction(self.repository, IsolationLvl.serializable) as repo:
+        async with self.Tx.begin(IsolationLvl.serializable) as repo:
 
             if MAX_COUNT <= await repo.Flat.count(user_id):
                 raise CustomHTTPException(

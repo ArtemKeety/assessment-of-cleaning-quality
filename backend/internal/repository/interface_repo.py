@@ -1,6 +1,6 @@
 from datetime import datetime
 from fastapi import UploadFile
-from typing import Protocol, Optional, Any
+from typing import Protocol, Optional
 from internal.shemas import Flat, FullFlat, Report, ReportPath, UserLogin, User, Pagination
 
 
@@ -64,6 +64,5 @@ class IRepository(Protocol):
     User: IUserRepo
     Report: IReportRepo
     Flat: IFlatRepo
-    conn: Any
 
-    __slots__ = 'conn', 'User', 'Flat', 'Report',
+    __slots__ = 'User', 'Flat', 'Report',

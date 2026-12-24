@@ -1,6 +1,5 @@
 from database import RedisSession
 from fastapi import UploadFile, Request
-from internal.repository import IRepository
 from typing import Protocol, AsyncGenerator, Any
 from internal.shemas import Flat, FullFlat, Report, ReportPath, UserRegister, Session, UserLogin, Pagination
 
@@ -59,6 +58,7 @@ class IService(Protocol):
     User: IUserService
     Flat: IFlatService
     Report: IReportService
+
 
     __slots__ = ('User', 'Flat', 'Report')
 

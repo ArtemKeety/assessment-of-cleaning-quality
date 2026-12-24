@@ -4,18 +4,17 @@ from fastapi_babel import _
 from database import RedisSession
 from dataclasses import dataclass
 from internal.middleware import CustomHTTPException
-from internal.repository import Transaction, IRepository
+from internal.repository import TxManager, IRepository
 from internal.shemas import UserRegister, UserLogin, Session
 
 
 @dataclass(slots=True, frozen=True, init=True)
 class UserService:
+    Tx: TxManager
     repository: IRepository
 
     async def sign_up(self, u: UserRegister, agent: str, redis: RedisSession) -> Session:
-
-        async with Transaction(self.repository) as repo:
-
+        async with self.Tx.begin() as repo:
             if await repo.User.get_user(u):
                 raise CustomHTTPException(status_code=409, detail=_("User already exists"))
 
