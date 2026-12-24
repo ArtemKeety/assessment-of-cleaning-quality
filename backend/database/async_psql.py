@@ -2,7 +2,7 @@ import asyncpg
 
 from customlogger import LOGGER
 from configuration import PsqlConfig
-from typing import AsyncGenerator, Annotated
+from typing import AsyncGenerator, Annotated, Self
 from contextlib import asynccontextmanager
 from fastapi import Depends, Request
 
@@ -23,7 +23,7 @@ class DataBase:
         )
 
     @classmethod
-    async def ainit(cls, config: PsqlConfig) -> 'DataBase':
+    async def ainit(cls, config: PsqlConfig) -> Self:
         obj = cls(config)
         await obj.__pool
         LOGGER.info("Connected to database")
