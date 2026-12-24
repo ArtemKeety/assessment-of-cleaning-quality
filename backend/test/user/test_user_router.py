@@ -117,4 +117,4 @@ async def test_check_auth_returns_success_for_valid_session(app):
         response = await client.get(f"{USER_PREFIX}/check-auth")
 
     assert response.status_code == 200
-    assert response.json() == {"message": "success"}
+    assert response.json() == {"message": "success", "id": 42}

@@ -34,7 +34,7 @@ def app(report_service):
         return []
 
     async def override_rate_limit():
-        return {"session": "sess-123", "user_id": 42}
+        return {"id": 42, "agent": "pytest-agent", "session": "sess-123"}
 
     override_route_dependency(application, f"{REPORT_PREFIX}/add", "POST", "photos", override_photos)
     override_unnamed_dependencies(application, f"{REPORT_PREFIX}/add", "POST", override_rate_limit)

@@ -32,7 +32,7 @@ def app(flat_service):
         return []
 
     async def override_rate_limit():
-        return {"session": "sess-123", "user_id": 42}
+        return {"id": 42, "agent": "pytest-agent", "session": "sess-123"}
 
     override_route_dependency(application, f"{FLAT_PREFIX}/add", "POST", "photos", override_photos)
     override_route_dependency(application, f"{FLAT_PREFIX}/add", "POST", "user_data", override_rate_limit)

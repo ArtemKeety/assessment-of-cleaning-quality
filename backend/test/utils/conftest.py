@@ -17,10 +17,10 @@ class FakeRedis:
         self.deleted_keys.append(key)
         self.storage.pop(key, None)
 
-    async def add(self, key: str, value: dict, exp: int = 0):
+    async def add_client_data(self, key: str, value: dict, exp: int = 0):
         self.storage[key] = value
 
-    async def get(self, key: str):
+    async def get_client_data(self, key: str):
         return self.storage.get(key)
 
     async def new_expire(self, key: str, exp: int = 0):
@@ -70,7 +70,11 @@ class AppFactory:
             return self.header_agent
 
         async def override_user_identy():
-            return {"session": self.session, "user_id": self.user_id}
+            return {
+                "id": self.user_id,
+                "agent": self.header_agent,
+                "session": self.session,
+            }
 
         async def override_db_conn():
             return self.db_conn_factory()
