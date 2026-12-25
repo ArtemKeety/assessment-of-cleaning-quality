@@ -1,19 +1,20 @@
+import os
+
 import asyncpg
+import uvicorn
 from fastapi import Depends
 from fastapi import FastAPI
-from granian import Granian
 from internal.router import *
 from customlogger import setup_logging
 from internal.middleware import *
 from internal.lifespan import LifeSpan
-from granian.constants import Interfaces
 from fastapi.staticfiles import StaticFiles
 from fastapi_limiter.depends import RateLimiter
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi_babel import Babel, BabelConfigs, BabelMiddleware
 from configuration import (
-    TIMEOUT, FLAT_FOLDER_PATH, REPORT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH, WORKERS, RedisConfig, PsqlConfig
+    TIMEOUT, FLAT_FOLDER_PATH, REPORT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH, RedisConfig, PsqlConfig
 )
 
 setup_logging()
@@ -77,13 +78,10 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
 
-if __name__ == '__main__':
-    server = Granian(
-        target="main:app",
-        interface=Interfaces.ASGI,
-        workers=WORKERS,
-        runtime_threads=8,
-        address="0.0.0.0",
-        port=8000,
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",
+        host=os.getenv("APP_HOST", "0.0.0.0"),
+        port=int(os.getenv("APP_PORT", "8000")),
+        reload=True,
     )
-    server.serve()
