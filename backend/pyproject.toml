@@ -22,7 +22,6 @@ dependencies = [
     "python-dotenv==1.1.1",
     "python-multipart==0.0.20",
     "redis==5.2.1",
-    "requests==2.32.4",
     "sqlalchemy==2.0.44",
     "uvicorn[standard]==0.56.0",
 ]
