@@ -12,6 +12,8 @@ class CeleryConfig:
     worker_pool = "threads"
     worker_concurrency = 4
     worker_prefetch_multiplier = 1
+    worker_hijack_root_logger = False
+    worker_redirect_stdouts = False
 
     task_acks_late = True
     task_reject_on_worker_lost = True

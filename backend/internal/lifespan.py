@@ -1,7 +1,7 @@
 import os
 import redis.asyncio as redis
 from fastapi import FastAPI
-from customlogger import LOGGER
+from customlogger import get_logger, setup_logging
 from configuration import PsqlConfig
 from configuration import RedisConfig
 from database.async_redis import RedisDb
@@ -9,6 +9,9 @@ from database.async_psql import DataBase
 from fastapi_limiter import FastAPILimiter
 from contextlib import asynccontextmanager
 from internal.middleware import user_address
+
+
+logger = get_logger(__name__)
 
 
 class LifeSpan:
@@ -29,7 +32,8 @@ class LifeSpan:
     @asynccontextmanager
     async def __call__(self, app: FastAPI):
         self.__create_folder()
-        LOGGER.warning("Starting lifespan")
+        setup_logging()
+        logger.info("Starting application")
         async with (
             DataBase(self.__db_conf) as db,
             RedisDb(self.__redis_config) as redisDb,
@@ -44,6 +48,6 @@ class LifeSpan:
                 yield
             finally:
                 await FastAPILimiter.close()
-                LOGGER.warning("Ending lifespan")
+                logger.info("Stopping application")
 
 

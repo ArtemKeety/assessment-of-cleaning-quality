@@ -1,10 +1,13 @@
 import orjson
 import redis.asyncio as redis
-from customlogger import LOGGER
+from customlogger import get_logger
 from internal.models import UserData
 from fastapi import Request, Depends
 from typing import Optional, Annotated, Self
 from configuration import LIFE_TIME, RedisConfig
+
+
+logger = get_logger(__name__)
 
 
 
@@ -48,12 +51,12 @@ class RedisDb:
         return orjson.loads(res)
 
     async def ping(self):
-        res = await self.__client.ping()
-        LOGGER.info(f"Redis connect: {res}")
+        await self.__client.ping()
+        logger.info("Redis connected")
 
     async def disconnect(self) -> None:
         await self.__client.close()
-        LOGGER.info("Redis disconnected")
+        logger.info("Redis disconnected")
 
     @staticmethod
     async def from_request_conn(request: Request) -> 'RedisDb':

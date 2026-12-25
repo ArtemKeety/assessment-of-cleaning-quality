@@ -1,8 +1,16 @@
 from celery import Celery
+from celery.signals import setup_logging as celery_setup_logging
 from configuration import CeleryConfig
 from configuration import RedisConfig
+from customlogger import setup_logging
 
 _cfg = str(RedisConfig())
+
+
+@celery_setup_logging.connect
+def _configure_celery_logging(**_kwargs) -> None:
+    setup_logging()
+
 
 celery_app = Celery(
     'celery_app',

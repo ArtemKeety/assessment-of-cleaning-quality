@@ -1,6 +1,9 @@
 import time
 from functools import wraps
-from customlogger import LOGGER
+from customlogger import get_logger
+
+
+logger = get_logger(__name__)
 
 
 class CustomRetry:
@@ -23,7 +26,24 @@ class CustomRetry:
                 except self.exceptions as e:
                     error = e
                     times = self.delay * (self.backoff ** attempt)
-                    LOGGER.error(f"{type(e).__name__}: {e}, sleeping {times} seconds")
-                    time.sleep(times)
+                    if attempt + 1 < self.count:
+                        logger.warning(
+                            "%s failed (%s: %s); retry %s/%s in %ss",
+                            func.__name__,
+                            type(e).__name__,
+                            e,
+                            attempt + 1,
+                            self.count,
+                            times,
+                        )
+                        time.sleep(times)
+                    else:
+                        logger.error(
+                            "%s failed after %s attempts: %s: %s",
+                            func.__name__,
+                            self.count,
+                            type(e).__name__,
+                            e,
+                        )
             raise error
         return wrapper

@@ -1,10 +1,9 @@
 import asyncpg
-import logging
 from fastapi import Depends
 from fastapi import FastAPI
 from granian import Granian
 from internal.router import *
-from customlogger import LOGGER
+from customlogger import setup_logging
 from internal.middleware import *
 from internal.lifespan import LifeSpan
 from granian.constants import Interfaces
@@ -17,8 +16,7 @@ from configuration import (
     TIMEOUT, FLAT_FOLDER_PATH, REPORT_FOLDER_PATH, RAW_REPORT_FOLDER_PATH, WORKERS, RedisConfig, PsqlConfig
 )
 
-LOGGER.setLevel(logging.INFO)
-
+setup_logging()
 
 app = FastAPI(
     lifespan=LifeSpan(
@@ -59,7 +57,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.add_middleware(LogMiddleware)
 app.add_middleware(TimeoutMiddleware, TIMEOUT)
 app.add_middleware(BabelMiddleware, babel_configs=babel_configs)
 
@@ -90,4 +87,3 @@ if __name__ == '__main__':
         port=8000,
     )
     server.serve()
-

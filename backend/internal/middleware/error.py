@@ -1,8 +1,11 @@
 from fastapi_babel import _
-from customlogger import LOGGER
+from customlogger import get_logger
 from pydantic import ValidationError
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
+
+
+logger = get_logger(__name__)
 
 
 
@@ -54,7 +57,13 @@ class ErrorHandler:
 
     @staticmethod
     async def ConnectionError(request: Request, exception: ConnectionError):
-        LOGGER.error(f"{type(exception).__name__}:{exception}")
+        logger.error(
+            "Connection error on %s %s: %s",
+            request.method,
+            request.url.path,
+            exception,
+            exc_info=exception,
+        )
         return JSONResponse(
             status_code=500,
             content={
@@ -65,7 +74,13 @@ class ErrorHandler:
 
     @staticmethod
     async def Panic(request: Request, exception: Exception):
-        LOGGER.error(f"{type(exception).__name__}:{exception}")
+        logger.error(
+            "Unhandled error on %s %s: %s",
+            request.method,
+            request.url.path,
+            exception,
+            exc_info=exception,
+        )
         return JSONResponse(
             status_code=500,
             content={

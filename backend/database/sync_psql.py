@@ -3,7 +3,10 @@ from contextlib import contextmanager
 import psycopg2
 
 from configuration import PsqlConfig
-from customlogger import LOGGER
+from customlogger import get_logger
+
+
+logger = get_logger(__name__)
 
 
 class SyncPsql:
@@ -32,7 +35,12 @@ class SyncPsql:
             if exc_type is None:
                 self.__conn.commit()
             else:
-                LOGGER.error("%s: %s", exc_type.__name__, exc_val)
+                logger.error(
+                    "Database transaction rolled back: %s: %s",
+                    exc_type.__name__,
+                    exc_val,
+                    exc_info=(exc_type, exc_val, exc_tb),
+                )
                 self.__conn.rollback()
         finally:
             self.__cursor.close()

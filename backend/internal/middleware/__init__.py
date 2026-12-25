@@ -1,5 +1,4 @@
 from .error import CustomHTTPException, LimiterException, ErrorHandler
-from .logger import LogMiddleware
 from .timeout import TimeoutMiddleware
 from .auth import user_identy, UserIdenty
 from .header import get_header_data, user_address, client_ip
@@ -14,7 +13,6 @@ __all__ = (
     'CustomHTTPException',
     'LimiterException',
     'ErrorHandler',
-    'LogMiddleware',
     'TimeoutMiddleware',
     'user_address',
     'SwaggerAuth',

@@ -1,10 +1,13 @@
 import asyncpg
 
-from customlogger import LOGGER
+from customlogger import get_logger
 from configuration import PsqlConfig
 from typing import AsyncGenerator, Annotated, Self
 from contextlib import asynccontextmanager
 from fastapi import Depends, Request
+
+
+logger = get_logger(__name__)
 
 
 class DataBase:
@@ -28,22 +31,23 @@ class DataBase:
         except BaseException as exc:
             await self.__pool.close()
             raise RuntimeError("Error with connect to db") from exc
-        LOGGER.info("Connected to database")
+        logger.info("Connected to database")
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.__pool.close()
+        logger.info("Disconnected from database")
 
     @classmethod
     async def ainit(cls, config: PsqlConfig) -> Self:
         obj = cls(config)
         await obj.__pool
-        LOGGER.info("Connected to database")
+        logger.info("Connected to database")
         return obj
 
     async def disconnect(self):
         await self.__pool.close()
-        LOGGER.info("Disconnected to database")
+        logger.info("Disconnected from database")
 
     @asynccontextmanager
     async def session(self) -> AsyncGenerator[asyncpg.Connection, None]:
